@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración - Sol Catálogos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="./js/admin-export.js"></script>
+    <script src="./js/admin-core.js"></script>
+    <script src="./js/onesignal-config.js"></script>
+    <script src="./js/supabase-config.js"></script>
+    <style>
+        #adminSettingsSection label,
+        #adminNotificationsSection label,
+        #adminCrudSection label,
+        #adminCrudSection h2,
+        #adminCrudSection p { color: #cbd5e1; }
+        #adminCrudSection input:not([type="checkbox"]),
+        #adminCrudSection textarea,
+        #adminNotificationsSection input,
+        #adminNotificationsSection textarea,
+        #adminSettingsSection input,
+        #supabaseAuthSection input {
+            color: #f8fafc;
+            background-color: #020617;
+            border-color: #64748b;
+        }
+        #adminCrudSection input::placeholder,
+        #adminNotificationsSection input::placeholder,
+        #adminSettingsSection input::placeholder,
+        #supabaseAuthSection input::placeholder,
+        #adminNotificationsSection textarea::placeholder { color: #94a3b8; opacity: 1; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+    <div id="newVersionBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[110] w-[calc(100%-2rem)] max-w-md rounded-2xl border border-orange-300/60 bg-slate-950 px-4 py-3 text-white shadow-xl">
+        <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold">Nueva versión disponible</span>
+            <button id="newVersionUpdateBtn" type="button" class="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-bold hover:bg-orange-400">Actualizar</button>
+        </div>
+    </div>
+    <main class="max-w-6xl mx-auto p-4 md:p-8">
+        <header class="relative overflow-hidden flex items-center justify-between gap-4 mb-7 p-5 md:p-6 rounded-3xl border border-orange-500/20 bg-gradient-to-r from-slate-900 via-slate-900 to-orange-950/40 shadow-xl">
+            <div class="absolute -right-12 -top-16 w-52 h-52 rounded-full bg-orange-500/10 blur-2xl"></div>
+            <div class="relative flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-950/40">
+                    <i class="fas fa-sun text-slate-950 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-[10px] uppercase tracking-[0.24em] text-orange-300/80 font-bold">Sol Catálogos</p>
+                    <h1 class="text-xl md:text-2xl font-bold text-white">Administración del kiosco</h1>
+                    <p class="text-xs text-slate-400 mt-1">Catálogos y ajustes cargados desde los datos públicos.</p>
+                </div>
+            </div>
+            <a href="./index.html" class="relative shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-700 bg-slate-950/60 text-sm text-slate-300 hover:text-orange-300 hover:border-orange-500/50 transition">
+                <i class="fas fa-home"></i> Vista pública
+            </a>
+        </header>
+
+        <section id="supabaseAuthSection" class="bg-slate-900 p-5 rounded-2xl border border-slate-800 mb-6">
+            <div class="flex flex-col lg:flex-row lg:items-end gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                    <label class="text-xs text-slate-400">Correo
+                        <input id="supabaseEmail" type="email" autocomplete="email" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
+                    </label>
+                    <label class="text-xs text-slate-400">Contraseña
+                        <input id="supabasePassword" type="password" autocomplete="current-password" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
+                    </label>
+                </div>
+                <div class="flex gap-2">
+                    <button id="supabaseSignIn" type="button" class="bg-orange-500 hover:bg-orange-400 text-white font-bold py-2 px-4 rounded-xl text-xs">Iniciar sesión</button>
+                    <button id="supabaseSignOut" type="button" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 px-4 rounded-xl text-xs">Cerrar sesión</button>
+                </div>
+            </div>
+            <p id="supabaseAuthStatus" class="text-xs text-slate-400 mt-3">Sesión no verificada.</p>
+        </section>
+
+        <div id="adminProtectedContent" hidden>
+        <section id="adminSettingsSection" class="bg-slate-900 p-5 rounded-2xl border border-slate-800 mb-6">
+            <h2 class="font-medium text-orange-400 mb-4"><i class="fas fa-wallet mr-2"></i>Datos de contacto y pagos</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <label class="text-xs text-slate-400">Celular WhatsApp
+                    <input id="adminPhone" type="text" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
+                </label>
+                <label class="text-xs text-slate-400">Texto Nequi / Llave
+                    <input id="adminPaymentText" type="text" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
+                </label>
+                <label class="text-xs text-slate-400">Texto envíos y pagos
+                    <input id="adminPaymentFlex" type="text" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
+                </label>
+                <label class="text-xs text-slate-400">Clave de kiosco
+                    <input id="adminPassSettings" type="password" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
+                </label>
+            </div>
+            <div id="paymentTextDisplay" class="hidden"></div>
+            <div id="paymentFlexDisplay" class="hidden"></div>
+            <div class="mt-4 flex justify-end">
+                <button onclick="saveContactSettings()" class="bg-orange-500 hover:bg-orange-400 text-white font-bold py-2 px-5 rounded-xl text-xs">
+                    Guardar ajustes generales
+                </button>
+            </div>
+        </section>
+
+        <section id="adminNotificationsSection" class="bg-slate-900 p-5 rounded-2xl border border-slate-800 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                        <i class="fas fa-bell text-amber-400"></i>
+                    </div>
+                    <div>
+                        <h2 id="onesignalStatusTitle" class="font-medium text-amber-400">Notificaciones manuales (pendiente de App ID)</h2>
+                        <p id="onesignalStatusDetail" class="text-xs text-slate-400 mt-1">Deshabilitado en este laboratorio; no se cargó SDK ni App ID.</p>
+                    </div>
+                </div>
+                <span id="onesignalStatusBadge" class="inline-flex self-start items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] uppercase tracking-wider font-bold text-amber-300">
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    Pendiente de App ID
+                </span>
+            </div>
+
+            <div class="mt-5 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-3 items-end">
+                <label class="text-xs text-slate-400">OneSignal App ID (UUID)
+                    <input id="onesignalAppId" type="text" placeholder="00000000-0000-0000-0000-000000000000" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
+                </label>
+                <button id="onesignalApply" type="button" class="h-[38px] px-4 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-bold text-xs">Configurar en memoria</button>
+            </div>
+            <p id="onesignalAppIdError" class="hidden text-xs text-rose-400 mt-2"></p>
+
+            <div class="mt-5 rounded-xl border border-slate-700 bg-slate-950/50 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-200">Catálogos para la notificación</h3>
+                        <p class="text-xs text-slate-400 mt-1">Selecciona las marcas cargadas en el panel. No se enviarán push desde este laboratorio.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="onesignalSelectAll" type="button" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-200 text-xs hover:border-orange-400">Seleccionar todas</button>
+                        <button id="onesignalSelectClosing" type="button" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-200 text-xs hover:border-orange-400">Próximas a cerrar</button>
+                        <button id="onesignalClearSelection" type="button" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 text-xs hover:border-slate-400">Limpiar</button>
+                    </div>
+                </div>
+                <div id="onesignalCatalogSelector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                <p id="onesignalSelectionSummary" class="text-xs text-slate-400 mt-3">Ningún catálogo seleccionado.</p>
+            </div>
+
+            <div class="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-3">
+                    <label class="text-xs text-slate-400">Título
+                        <input id="onesignalPayloadTitle" type="text" value="Nueva campaña disponible" disabled class="onesignal-payload-field mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white disabled:opacity-50">
+                    </label>
+                    <label class="text-xs text-slate-400">Mensaje
+                        <textarea id="onesignalPayloadMessage" rows="3" disabled class="onesignal-payload-field mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white disabled:opacity-50">Consulta los catálogos vigentes.</textarea>
+                    </label>
+                    <label class="text-xs text-slate-400">URL de campaña
+                        <input id="onesignalPayloadUrl" type="url" value="" placeholder="https://..." disabled class="onesignal-payload-field mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white disabled:opacity-50">
+                    </label>
+                    <button id="onesignalPreview" type="button" disabled class="px-4 py-2 rounded-xl bg-slate-800 text-slate-400 font-bold text-xs disabled:opacity-50">Vista previa de payload</button>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-400 mb-2">Vista previa (sin envío)</p>
+                    <pre id="onesignalPayloadPreview" class="min-h-40 whitespace-pre-wrap break-all rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-300">Configura un App ID válido para habilitar la vista previa.</pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="adminCrudSection" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                <h2 class="font-medium text-emerald-400 mb-4">Nueva revista</h2>
+                <form id="addMagazineForm" class="space-y-4">
+                    <label class="block text-xs text-slate-300">Nombre
+                        <input id="newMagName" required placeholder="Nombre" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-600 rounded-xl">
+                    </label>
+                    <label class="block text-xs text-slate-300">Enlace
+                        <input id="newMagLink" placeholder="Enlace" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-600 rounded-xl">
+                    </label>
+                    <label class="block text-xs text-slate-300">Cierre <span class="text-slate-400">(opcional)</span>
+                        <input id="newMagDate" placeholder="Ej. 7 enero" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-600 rounded-xl">
+                    </label>
+                    <label class="block text-xs text-slate-300">URL portada
+                        <input id="newMagCover" placeholder="URL portada" class="mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-600 rounded-xl">
+                    </label>
+                    <button id="addMagazineSubmit" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-70 text-white font-bold py-3 rounded-xl text-xs">Agregar al kiosco</button>
+                </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h2 class="font-medium text-orange-400">Catálogos</h2>
+                    <div class="flex gap-2">
+                        <button onclick="exportAdminData()" class="bg-orange-500 hover:bg-orange-400 text-white font-bold py-2 px-4 rounded-xl text-xs">
+                            <i class="fas fa-file-export mr-1"></i> Exportar
+                        </button>
+                        <button onclick="document.getElementById('adminImportFile').click()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 px-4 rounded-xl text-xs">
+                            <i class="fas fa-file-import mr-1"></i> Importar
+                        </button>
+                        <button onclick="restoreFromJson()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 px-4 rounded-xl text-xs">
+                            <i class="fas fa-file-code mr-1"></i> Restaurar desde JSON
+                        </button>
+                        <input id="adminImportFile" type="file" accept=".json,application/json" class="hidden">
+                    </div>
+                </div>
+                <div class="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+                    <i class="fas fa-circle-info mr-1"></i>
+                    Con sesión iniciada, los cambios se guardan en Supabase y también pueden quedar como borrador local
+                    (<code>sol_admin_draft_v1</code>) según el flujo disponible. Sin sesión, la edición permanece bloqueada.
+                    La exportación <code>sol-admin-export.json</code> contiene únicamente datos públicos; la contraseña legacy no se incluye.
+                </div>
+                <div id="adminManageList" class="space-y-4"></div>
+            </div>
+        </section>
+        </div>
+    </main>
+
+    <div id="confirmModal" class="fixed inset-0 hidden flex opacity-0 bg-slate-950/85 items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full text-center">
+            <h3 class="text-lg font-bold mb-2">¿Eliminar catálogo?</h3>
+            <p class="text-slate-400 text-xs mb-6">Esta acción quitará a <span id="confirmTargetName" class="text-orange-400 font-semibold"></span>.</p>
+            <div class="flex justify-center gap-3">
+                <button id="cancelConfirmBtn" class="bg-slate-800 text-slate-300 font-semibold py-2 px-5 rounded-xl text-xs">Cancelar</button>
+                <button id="acceptConfirmBtn" class="bg-rose-600 text-white font-semibold py-2 px-5 rounded-xl text-xs">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let magazines = [];
+        let supabaseCatalogCount = 0;
+        let settings = {
+            phone: '',
+            paymentText: '',
+            paymentFlex: '',
+            pass: 'Sol2004'
+        };
+
+        function isValidCatalog(catalog) {
+            return Array.isArray(catalog) && catalog.length > 0 && catalog.every((magazine) =>
+                magazine &&
+                (typeof magazine.id === 'number' || typeof magazine.id === 'string') &&
+                typeof magazine.name === 'string' &&
+                typeof magazine.link === 'string' &&
+                typeof magazine.cover === 'string'
+            );
+        }
+
+        async function loadAdminData() {
+            try {
+                const catalogResponse = await fetch('./data/catalogos.json', { cache: 'no-store' });
+                if (!catalogResponse.ok) throw new Error(`Catálogo HTTP ${catalogResponse.status}`);
+                const catalogData = await catalogResponse.json();
+                if (!isValidCatalog(catalogData)) throw new Error('Catálogo inválido');
+                magazines = catalogData;
+            } catch (error) {
+                magazines = [];
+                console.warn('No se pudo cargar el catálogo administrativo:', error);
+            }
+
+            try {
+                const settingsResponse = await fetch('./data/settings.json', { cache: 'no-store' });
+                if (!settingsResponse.ok) throw new Error(`Ajustes HTTP ${settingsResponse.status}`);
+                const settingsData = await settingsResponse.json();
+                if (!AdminExport.isValidPublicSettings(settingsData)) throw new Error('Ajustes inválidos');
+                settings = Object.assign({}, settingsData, { pass: settings.pass });
+            } catch (error) {
+                console.warn('No se pudieron cargar los ajustes administrativos:', error);
+            }
+        }
+
+        function sortMagazinesByDeadline() {
+            magazines.sort((a, b) => String(a.deadline || '').localeCompare(String(b.deadline || '')));
+        }
+
+        function normalizeClosureDate(value) {
+            const raw = (value || '').trim();
+            if (!raw) return { display: '', iso: null };
+            if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { display: raw, iso: raw };
+
+            const monthNames = {
+                enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6,
+                julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10,
+                noviembre: 11, diciembre: 12
+            };
+            const match = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/^(\d{1,2})\s+(?:de\s+)?([a-z]+)(?:\s+(\d{4}))?$/);
+            if (!match) return { display: raw, iso: null };
+
+            const day = Number(match[1]);
+            const month = monthNames[match[2]];
+            let year = match[3] ? Number(match[3]) : null;
+            if (!month || day < 1 || day > 31) return { display: raw, iso: null };
+
+            if (!year) {
+                const now = new Date();
+                year = now.getFullYear();
+                if (now.getFullYear() === 2026 && now.getMonth() === 11 && month <= 3) year = 2027;
+            }
+
+            const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const parsed = new Date(`${iso}T12:00:00`);
+            if (Number.isNaN(parsed.getTime())) return { display: raw, iso: null };
+            return { display: `${day} ${match[2]}${match[3] ? ` ${year}` : ''}`, iso };
+        }
+
+        function updateAllViews() {
+            if (isAdminCoreReady()) {
+                window.AdminCore.renderAdminList();
+            }
+            if (isAdminCoreReady() && typeof window.AdminCore.renderSettings === 'function') {
+                window.AdminCore.renderSettings();
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notice = document.createElement('div');
+            notice.className = `fixed bottom-4 right-4 px-5 py-3 rounded-xl shadow-xl z-[70] text-sm ${type === 'error' ? 'bg-rose-700' : 'bg-slate-800'} text-white`;
+            notice.textContent = message;
+            document.body.appendChild(notice);
+            setTimeout(() => notice.remove(), 3000);
+        }
+
+        function exportAdminData() {
+            try {
+                if (!window.confirm('Este borrador es local al navegador y no modifica los JSON publicados. ¿Exportar sol-admin-export.json sin la contraseña legacy?')) {
+                    return;
+                }
+                AdminExport.exportAdminData(magazines, settings);
+                showNotification('Datos exportados con éxito', 'success');
+            } catch (error) {
+                showNotification(error.message || 'Error al exportar', 'error');
+            }
+        }
+
+        async function restoreFromJson() {
+            if (!window.confirm('¿Descartar el borrador local y restaurar data/catalogos.json y data/settings.json?')) {
+                return;
+            }
+
+            try {
+                const catalogResponse = await fetch('./data/catalogos.json', { cache: 'no-store' });
+                const settingsResponse = await fetch('./data/settings.json', { cache: 'no-store' });
+                if (!catalogResponse.ok) throw new Error(`Catálogo HTTP ${catalogResponse.status}`);
+                if (!settingsResponse.ok) throw new Error(`Ajustes HTTP ${settingsResponse.status}`);
+
+                const catalogData = await catalogResponse.json();
+                const settingsData = await settingsResponse.json();
+                if (!isValidCatalog(catalogData)) throw new Error('Catálogo JSON inválido');
+                if (!AdminExport.isValidPublicSettings(settingsData)) throw new Error('Ajustes JSON inválidos');
+
+                magazines = catalogData;
+                settings = Object.assign({}, settingsData, { pass: settings.pass || 'Sol2004' });
+                if (window.AdminCore) window.AdminCore.clearDraft();
+                sortMagazinesByDeadline();
+                updateAllViews();
+                if (supabaseAuthenticated && supabaseCatalogCount === 0) {
+                    await persistSupabaseMagazines(magazines);
+                    supabaseCatalogCount = magazines.length;
+                }
+                showNotification('Datos restaurados desde los JSON', 'success');
+            } catch (error) {
+                showNotification(error.message || 'Error al restaurar los JSON', 'error');
+            }
+        }
+
+        document.getElementById('adminImportFile').addEventListener('change', async (event) => {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            try {
+                const imported = await AdminExport.readJsonFile(file);
+                const importedCatalogs = Array.isArray(imported) ? imported : imported.catalogs;
+                const importedSettings = Array.isArray(imported) ? null : (imported.settings || (!imported.catalogs ? imported : null));
+                if (importedCatalogs && !AdminExport.isValidCatalog(importedCatalogs)) throw new Error('Catálogo importado inválido');
+                if (importedSettings && !AdminExport.isValidPublicSettings(importedSettings)) throw new Error('Ajustes importados inválidos');
+                if (importedCatalogs) magazines = importedCatalogs;
+                if (importedSettings) settings = Object.assign({}, importedSettings, { pass: settings.pass });
+                sortMagazinesByDeadline();
+                updateAllViews();
+                if (window.AdminCore) window.AdminCore.saveDraft();
+                if (supabaseAuthenticated && supabaseCatalogCount === 0) {
+                    await persistSupabaseMagazines(magazines);
+                    supabaseCatalogCount = magazines.length;
+                }
+                showNotification('Datos importados con éxito', 'success');
+            } catch (error) {
+                showNotification(error.message || 'Error al importar', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        });
+
+        let selectedNotificationCatalogIds = new Set();
+
+        function escapeNotificationHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function parseNotificationClosingDate(catalog) {
+            if (catalog.fecha_cierre) {
+                const isoDate = new Date(`${catalog.fecha_cierre}T12:00:00`);
+                if (!Number.isNaN(isoDate.getTime())) return isoDate;
+            }
+
+            const raw = String(catalog.deadline || '').trim();
+            const match = raw.match(/^(\d{1,2})\s*([A-Za-zÁÉÍÓÚÜ]{3,})(?:\s*(\d{4}))?/i);
+            if (!match) return null;
+
+            const months = {
+                ene: 0, enero: 0, feb: 1, febrero: 1, mar: 2, marzo: 2,
+                abr: 3, abril: 3, may: 4, mayo: 4, jun: 5, junio: 5,
+                jul: 6, julio: 6, ago: 7, agosto: 7, sep: 8, set: 8,
+                septiembre: 8, oct: 9, octubre: 9, nov: 10, noviembre: 10,
+                dic: 11, diciembre: 11
+            };
+            const monthText = match[2].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const month = months[monthText];
+            if (month === undefined) return null;
+
+            const now = new Date();
+            let year = match[3] ? Number(match[3]) : now.getFullYear();
+            let date = new Date(year, month, Number(match[1]), 12, 0, 0);
+            if (!match[3] && date < new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0)) {
+                date = new Date(year + 1, month, Number(match[1]), 12, 0, 0);
+            }
+            return Number.isNaN(date.getTime()) ? null : date;
+        }
+
+        function renderNotificationCatalogSelector() {
+            const container = document.getElementById('onesignalCatalogSelector');
+            if (!container) return;
+
+            container.innerHTML = magazines.map((catalog) => {
+                const id = String(catalog.id);
+                const checked = selectedNotificationCatalogIds.has(id) ? 'checked' : '';
+                return `
+                    <label class="flex items-start gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200">
+                        <input type="checkbox" class="onesignal-catalog-checkbox mt-0.5 accent-orange-500" value="${escapeNotificationHtml(id)}" ${checked}>
+                        <span>
+                            <span class="font-semibold">${escapeNotificationHtml(catalog.name || catalog.marca || 'Catálogo')}</span>
+                            ${catalog.deadline ? `<span class="block text-slate-400 mt-0.5">Cierre: ${escapeNotificationHtml(catalog.deadline)}</span>` : ''}
+                        </span>
+                    </label>`;
+            }).join('');
+
+            container.onchange = (event) => {
+                const checkbox = event.target.closest('.onesignal-catalog-checkbox');
+                if (!checkbox) return;
+                if (checkbox.checked) selectedNotificationCatalogIds.add(checkbox.value);
+                else selectedNotificationCatalogIds.delete(checkbox.value);
+                applyNotificationCatalogSelection();
+            };
+
+            const closingButton = document.getElementById('onesignalSelectClosing');
+            const now = new Date();
+            const hasClosingData = magazines.some((catalog) => parseNotificationClosingDate(catalog));
+            closingButton.disabled = !hasClosingData;
+            closingButton.className = hasClosingData
+                ? closingButton.className
+                : `${closingButton.className} opacity-50 cursor-not-allowed`;
+        }
+
+        function applyNotificationCatalogSelection() {
+            const selected = magazines.filter((catalog) => selectedNotificationCatalogIds.has(String(catalog.id)));
+            const payload = window.OneSignalConfig.buildManualPayload(selected.map((catalog) => ({
+                name: catalog.name || catalog.marca,
+                marca: catalog.marca,
+                link: catalog.link || catalog.url_revista,
+                url_revista: catalog.url_revista
+            })));
+
+            document.getElementById('onesignalPayloadTitle').value = payload.title;
+            document.getElementById('onesignalPayloadMessage').value = payload.message;
+            document.getElementById('onesignalPayloadUrl').value = payload.url;
+
+            if (!selected.length) {
+                document.getElementById('onesignalPayloadTitle').value = '';
+                document.getElementById('onesignalPayloadMessage').value = '';
+                document.getElementById('onesignalPayloadUrl').value = '';
+            }
+
+            const summary = document.getElementById('onesignalSelectionSummary');
+            summary.textContent = selected.length
+                ? `${selected.length} catálogo${selected.length === 1 ? '' : 's'} seleccionado${selected.length === 1 ? '' : 's'}: ${selected.map((catalog) => catalog.name || catalog.marca).join(', ')}`
+                : 'Ningún catálogo seleccionado.';
+            updateOneSignalPayloadPreview();
+        }
+
+        function updateOneSignalPayloadPreview() {
+            const preview = document.getElementById('onesignalPayloadPreview');
+            const status = window.OneSignalConfig ? window.OneSignalConfig.getStatus() : { configured: false, appId: '' };
+            const payload = {
+                headings: { en: document.getElementById('onesignalPayloadTitle').value || '' },
+                contents: { en: document.getElementById('onesignalPayloadMessage').value || '' },
+                lab: true,
+                send_disabled: true
+            };
+            const campaignUrl = document.getElementById('onesignalPayloadUrl').value.trim();
+            if (campaignUrl) payload.url = campaignUrl;
+            if (status.configured) payload.app_id = status.appId;
+
+            preview.textContent = JSON.stringify(payload, null, 2);
+        }
+
+        function updateOneSignalUi(loadConfiguredSdk) {
+            if (!window.OneSignalConfig) return;
+
+            const status = window.OneSignalConfig.getStatus();
+            document.getElementById('onesignalStatusTitle').textContent = status.label;
+            document.getElementById('onesignalStatusDetail').textContent = status.detail;
+            document.getElementById('onesignalAppId').value = status.appId || '';
+
+            const badge = document.getElementById('onesignalStatusBadge');
+            badge.innerHTML = status.configured
+                ? '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> App ID configurado'
+                : '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Pendiente de App ID';
+
+            document.querySelectorAll('.onesignal-payload-field').forEach((field) => {
+                field.disabled = !status.configured;
+            });
+            document.getElementById('onesignalPreview').disabled = false;
+
+            if (status.configured && loadConfiguredSdk) {
+                window.OneSignalConfig.loadSdk();
+            }
+            updateOneSignalPayloadPreview();
+        }
+
+        document.getElementById('onesignalSelectAll').addEventListener('click', () => {
+            selectedNotificationCatalogIds = new Set(magazines.map((catalog) => String(catalog.id)));
+            renderNotificationCatalogSelector();
+            applyNotificationCatalogSelection();
+        });
+
+        document.getElementById('onesignalClearSelection').addEventListener('click', () => {
+            selectedNotificationCatalogIds = new Set();
+            renderNotificationCatalogSelector();
+            applyNotificationCatalogSelection();
+        });
+
+        document.getElementById('onesignalSelectClosing').addEventListener('click', () => {
+            const today = new Date();
+            const horizon = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 45, 23, 59, 59);
+            selectedNotificationCatalogIds = new Set(
+                magazines
+                    .filter((catalog) => {
+                        const closing = parseNotificationClosingDate(catalog);
+                        return closing && closing >= today && closing <= horizon;
+                    })
+                    .map((catalog) => String(catalog.id))
+            );
+            renderNotificationCatalogSelector();
+            applyNotificationCatalogSelection();
+        });
+
+        document.getElementById('onesignalApply').addEventListener('click', () => {
+            const appId = document.getElementById('onesignalAppId').value.trim();
+            const error = document.getElementById('onesignalAppIdError');
+            if (!window.OneSignalConfig.isValidAppId(appId)) {
+                window.OneSignalConfig.configure({ appId: '', enabled: false });
+                error.textContent = 'Ingresa un App ID UUID válido. No se cargará el SDK.';
+                error.classList.remove('hidden');
+                updateOneSignalUi(false);
+                return;
+            }
+
+            error.classList.add('hidden');
+            window.OneSignalConfig.configure({ appId, enabled: true });
+            updateOneSignalUi(true);
+        });
+
+        document.getElementById('onesignalPreview').addEventListener('click', updateOneSignalPayloadPreview);
+        ['onesignalPayloadTitle', 'onesignalPayloadMessage', 'onesignalPayloadUrl'].forEach((id) => {
+            document.getElementById(id).addEventListener('input', updateOneSignalPayloadPreview);
+        });
+
+        let supabaseClient = null;
+        let supabaseAuthenticated = false;
+        let adminCoreInitialized = false;
+        let adminCoreInitOptions = null;
+        let handledAuthUserId = null;
+        let suppressNextRemoteReload = false;
+
+        function isAdminCoreReady() {
+            return adminCoreInitialized &&
+                window.AdminCore &&
+                typeof window.AdminCore.renderAdminList === 'function';
+        }
+
+        function setAdminAuthenticated(authenticated) {
+            supabaseAuthenticated = authenticated;
+            const protectedContent = document.getElementById('adminProtectedContent');
+            protectedContent.hidden = !authenticated;
+            protectedContent.querySelectorAll('input, button, textarea, select').forEach((control) => {
+                control.disabled = !authenticated;
+            });
+            document.getElementById('supabaseSignIn').classList.toggle('hidden', authenticated);
+            document.querySelector('#supabaseAuthSection input[type="email"]').closest('label').classList.toggle('hidden', authenticated);
+            document.querySelector('#supabaseAuthSection input[type="password"]').closest('label').classList.toggle('hidden', authenticated);
+            document.getElementById('supabaseSignOut').classList.toggle('hidden', !authenticated);
+        }
+
+        function toLocalCatalog(row, index) {
+            return {
+                id: row.id,
+                name: row.marca,
+                deadline: row.campana || row.fecha_cierre || '',
+                bg: index % 2 === 0 ? 'bg-purple-50' : 'bg-pink-50',
+                link: row.url_revista || '#',
+                cover: row.url_portada ?? row.portada ?? row.cover ?? '',
+                active: row.activo !== false,
+                orden: row.orden ?? index,
+                fecha_cierre: row.fecha_cierre || null,
+                creado_en: row.creado_en || null
+            };
+        }
+
+        function toSupabaseCatalog(magazine, index) {
+            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(magazine.id || ''));
+            if (!isUuid) {
+                magazine.id = globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function'
+                    ? globalThis.crypto.randomUUID()
+                    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+                        const random = Math.random() * 16 | 0;
+                        return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16);
+                    });
+            }
+            return {
+                id: magazine.id,
+                marca: magazine.name,
+                campana: magazine.deadline || null,
+                url_revista: magazine.link || '#',
+                url_portada: magazine.cover || null,
+                fecha_cierre: /^\d{4}-\d{2}-\d{2}$/.test(magazine.fecha_cierre || '') ? magazine.fecha_cierre : null,
+                activo: magazine.active !== false,
+                orden: Number.isFinite(Number(magazine.orden)) ? Number(magazine.orden) : index,
+                creado_en: magazine.creado_en || new Date().toISOString()
+            };
+        }
+
+        async function loadSupabaseData() {
+            if (!supabaseClient) throw new Error('Cliente Supabase no disponible.');
+
+            const [catalogResult, settingsResult] = await Promise.all([
+                supabaseClient.from('catalogos').select('*').order('orden', { ascending: true }),
+                supabaseClient.from('ajustes').select('*').eq('id', 1).maybeSingle()
+            ]);
+
+            if (catalogResult.error) throw catalogResult.error;
+            if (settingsResult.error) throw settingsResult.error;
+
+            supabaseCatalogCount = (catalogResult.data || []).length;
+            magazines = (catalogResult.data || []).map(toLocalCatalog);
+            if (settingsResult.data) {
+                settings = {
+                    phone: settingsResult.data.whatsapp || '',
+                    paymentText: settingsResult.data.nequi_texto || '',
+                    paymentFlex: settingsResult.data.mensaje_envios || '',
+                    anuncio_activo: settingsResult.data.anuncio_activo || false,
+                    anuncio_texto: settingsResult.data.anuncio_texto || '',
+                    pass: settings.pass || 'Sol2004'
+                };
+            }
+            sortMagazinesByDeadline();
+            renderNotificationCatalogSelector();
+            updateAllViews();
+        }
+
+        async function persistSupabaseMagazines(nextMagazines, deletedId) {
+            if (!supabaseAuthenticated || !supabaseClient) {
+                return { ok: false, error: new Error('Sesión Supabase no disponible.') };
+            }
+            try {
+                if (deletedId) {
+                    const { error: deleteError } = await supabaseClient.from('catalogos').delete().eq('id', deletedId);
+                    if (deleteError) throw deleteError;
+                }
+
+                const rows = nextMagazines.map((magazine, index) => toSupabaseCatalog(magazine, index));
+                if (rows.length) {
+                    const { error } = await supabaseClient.from('catalogos').upsert(rows, { onConflict: 'id' });
+                    if (error) throw error;
+                }
+                return { ok: true };
+            } catch (error) {
+                return { ok: false, error };
+            }
+        }
+
+        async function persistSupabaseSettings(nextSettings) {
+            if (!supabaseAuthenticated || !supabaseClient) {
+                return { ok: false, error: new Error('Sesión Supabase no disponible.') };
+            }
+            try {
+                const { error } = await supabaseClient.from('ajustes').upsert({
+                    id: 1,
+                    whatsapp: nextSettings.phone,
+                    nequi_texto: nextSettings.paymentText,
+                    mensaje_envios: nextSettings.paymentFlex,
+                    anuncio_activo: nextSettings.anuncio_activo || false,
+                    anuncio_texto: nextSettings.anuncio_texto || '',
+                    actualizado_en: new Date().toISOString()
+                }, { onConflict: 'id' });
+                if (error) throw error;
+                return { ok: true };
+            } catch (error) {
+                return { ok: false, error };
+            }
+        }
+
+        async function handleSupabaseSession(session) {
+            setAdminAuthenticated(Boolean(session));
+            document.getElementById('supabaseAuthStatus').textContent = session
+                ? `Sesión activa: ${session.user.email || session.user.id}`
+                : 'Sesión no autenticada. La edición está bloqueada.';
+
+            if (!session) return;
+
+            try {
+                await loadSupabaseData();
+            } catch (error) {
+                if (magazines.length) {
+                    magazines = magazines.map((magazine, index) => ({
+                        ...magazine,
+                        id: typeof magazine.id === 'string' && /^[0-9a-f-]{36}$/i.test(magazine.id)
+                            ? magazine.id
+                            : (globalThis.crypto && globalThis.crypto.randomUUID
+                                ? globalThis.crypto.randomUUID()
+                                : `${Date.now()}-${index}`),
+                        active: magazine.active !== false,
+                        orden: index
+                    }));
+                }
+                showNotification(`Supabase: ${error.message || 'No se pudieron cargar los datos'}. Se mantiene el fallback cargado.`, 'error');
+            }
+
+            if (!adminCoreInitialized) {
+                adminCoreInitOptions = {
+                    getMagazines: () => magazines,
+                    setMagazines: (value) => { magazines = value; },
+                    getSettings: () => settings,
+                    setSettings: (value) => { settings = value; },
+                    sortMagazinesByDeadline,
+                    updateAllViews,
+                    showNotification,
+                    persistMagazines: persistSupabaseMagazines,
+                    persistSettings: persistSupabaseSettings,
+                    loadLocalDraft: false,
+                    normalizeClosureDate,
+                    defaultPass: 'Sol2004'
+                };
+                AdminCore.init(adminCoreInitOptions);
+                adminCoreInitialized = true;
+            }
+            sortMagazinesByDeadline();
+            updateAllViews();
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadAdminData();
+            updateOneSignalUi(true);
+            renderNotificationCatalogSelector();
+
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').then((registration) => {
+                    let updateWorker = null;
+                    const showUpdateBanner = (worker) => {
+                        updateWorker = worker;
+                        document.getElementById('newVersionBanner').classList.remove('hidden');
+                    };
+                    if (registration.waiting) showUpdateBanner(registration.waiting);
+                    registration.addEventListener('updatefound', () => {
+                        const installing = registration.installing;
+                        if (!installing) return;
+                        installing.addEventListener('statechange', () => {
+                            if (installing.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(installing);
+                        });
+                    });
+                    document.getElementById('newVersionUpdateBtn').addEventListener('click', () => {
+                        if (updateWorker) updateWorker.postMessage({ type: 'SKIP_WAITING' });
+                    });
+                }).catch(() => {});
+
+                let reloadedForUpdate = false;
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (reloadedForUpdate) return;
+                    reloadedForUpdate = true;
+                    window.location.reload();
+                });
+            }
+
+            try {
+                await window.SupabaseLab.ready;
+                supabaseClient = window.SupabaseLab.getClient();
+                const { data } = await supabaseClient.auth.getSession();
+                await handleSupabaseSession(data.session);
+
+                handledAuthUserId = data.session ? data.session.user.id : null;
+                supabaseClient.auth.onAuthStateChange((event, session) => {
+                    if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || suppressNextRemoteReload) return;
+
+                    const nextUserId = session ? session.user.id : null;
+                    if (nextUserId === handledAuthUserId) return;
+                    if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return;
+
+                    handledAuthUserId = nextUserId;
+                    handleSupabaseSession(session);
+                });
+            } catch (error) {
+                setAdminAuthenticated(false);
+                document.getElementById('supabaseAuthStatus').textContent = error.message;
+            }
+        });
+
+        document.getElementById('supabaseSignIn').addEventListener('click', async () => {
+            if (!supabaseClient) {
+                showNotification('Configura Supabase antes de iniciar sesión.', 'error');
+                return;
+            }
+            const email = document.getElementById('supabaseEmail').value.trim();
+            const password = document.getElementById('supabasePassword').value;
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) {
+                document.getElementById('supabaseAuthStatus').textContent = error.message;
+                return;
+            }
+            document.getElementById('supabasePassword').value = '';
+        });
+
+        document.getElementById('supabaseSignOut').addEventListener('click', async () => {
+            if (!supabaseClient) return;
+            await supabaseClient.auth.signOut();
+            setAdminAuthenticated(false);
+            document.getElementById('supabaseAuthStatus').textContent = 'Sesión cerrada.';
+        });
+    </script>
+</body>
+</html>
