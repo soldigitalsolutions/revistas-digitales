@@ -2,51 +2,52 @@
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat&logo=tailwind-css&logoColor=white)
+![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=flat&logo=supabase&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Instalable-5A0FC8?style=flat&logo=pwa&logoColor=white)
 ![GitHub Pages](https://img.shields.io/badge/Deploy-GitHub%20Pages-222222?style=flat&logo=github&logoColor=white)
 [![Ver en vivo](https://img.shields.io/badge/Demo-En%20Producci%C3%B3n-2ea44f?style=flat)](https://soldigitalsolutions.github.io/revistas-digitales/)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Apoyar%20Proyecto-FF5E5B?style=flat&logo=ko-fi&logoColor=white)](https://ko-fi.com/soldigitalsolutions)
 
-**Aplicación Web Progresiva (PWA)** interactiva y ligera diseñada para centralizar, visualizar y compartir catálogos digitales de venta directa, permitiendo su consulta rápida desde el navegador o su instalación directa en dispositivos móviles y escritorio.
+**Aplicación Web Progresiva (PWA)** para consultar, gestionar y compartir catálogos digitales de venta directa, con catálogo público limpio, panel administrativo independiente (`admin.html`) y actualización automática mediante Service Worker.
 
-🔗 **Acceso directo a la plataforma:** [soldigitalsolutions.github.io/revistas-digitales](https://soldigitalsolutions.github.io/revistas-digitales/)
+🔗 **Kiosco público:** [soldigitalsolutions.github.io/revistas-digitales](https://soldigitalsolutions.github.io/revistas-digitales/)
 
 ---
 
 ## ¿Qué problema resuelve?
 
-Compartir múltiples revistas en PDF pesados por mensajería satura el almacenamiento de los clientes y dificulta la búsqueda de productos. Esta **PWA** reúne las campañas vigentes en un solo portal rápido que se abre al instante desde un enlace y, si el usuario o vendedor lo desea, puede **instalarse en la pantalla de inicio del teléfono como una aplicación nativa** sin pasar por tiendas de aplicaciones.
+Evita enviar PDFs pesados por mensajería y centraliza campañas, cierres y medios de pago en un solo enlace instalable en Android, iOS y escritorio. El acceso de gestión se mantiene separado de la vista pública (`admin.html` por URL directa o acceso directo del equipo).
 
 ---
 
 ## Características Principales
 
-* **Arquitectura PWA (Instalable):** Compatible con instalación directa en Android, iOS y escritorio (*Add to Home Screen*), ofreciendo acceso inmediato y experiencia de pantalla completa.
-* **Diseño Mobile-First:** Interfaz responsiva optimizada para navegar cómodamente desde teléfonos celulares.
-* **Centralización de Campañas:** Acceso organizado a múltiples catálogos digitales vigentes en un mismo portal.
-* **Carga Rápida y Ligera:** Construida sin dependencias pesadas para funcionar fluidamente incluso con conexiones móviles limitadas.
-* **Actualización Continua:** Mantenimiento activo de enlaces, temporadas y mejoras visuales según las campañas comerciales en curso.
+- **Kiosco Público Limpio:** Enfocado en catálogos vigentes, fechas de cierre, medios de pago y botón de compartir (sin exponer el acceso de administración en el pie).
+- **Administración Independiente:** Gestión de catálogos y ajustes desde `admin.html` con sesión y lectura/escritura respaldadas por Supabase.
+- **PWA con Actualización Controlada:** Service Worker con estrategia *network-first* y caché versionada (`sol-catalogos-v5`) para aplicar cambios sin purgas manuales.
+- **Flujo Lab → Producción:** Validación previa en `revistas-digitales-lab` y respaldos Git (`backup-v1.0` / `respaldo/v1.0`) antes de publicar en `main`.
 
 ---
 
 ## Stack Tecnológico
 
-* **Estructura y Aplicación:** HTML5 Semántico + PWA (`manifest.json` / Service Worker)
-* **Estilos y Diseño:** Tailwind CSS
-* **Alojamiento y Despliegue:** GitHub Pages
+- **Frontend:** HTML5 + Tailwind CSS + JavaScript modular (`js/supabase-config.js`, `js/admin-core.js`, `js/admin-export.js`, `js/onesignal-config.js`)
+- **Datos y Auth:** Supabase (`catalogos`, `ajustes`)
+- **PWA / Caché:** `manifest.json` y `sw.js` (`sol-catalogos-v5`)
+- **Despliegue:** GitHub Pages
 
 ---
 
 ## Estado del Proyecto
 
-🟢 **En producción activa (v1.0 — ~90 % completado):** La plataforma es 100 % funcional y se utiliza diariamente para operación comercial real, recibiendo actualizaciones periódicas de contenido y optimizaciones de experiencia de usuario.
+🟢 **En producción activa (v5 — operación diaria):** Catálogo y panel en uso comercial continuo.
 
 ---
 
-## Recursos sociales y notificaciones
+## Recursos Sociales y Notificaciones
 
-- `banner-social.png` se utiliza en los metadatos Open Graph y Twitter/X de `index.html` para las previsualizaciones al compartir. `banner-social.jpg` se conserva intacto en el repositorio para su uso en el flujo/configuración correspondiente. Ambos recursos responden HTTP 200 en el sitio publicado.
-- OneSignal no está integrado en este laboratorio. Cualquier integración futura deberá usar el App ID propio del proyecto en un archivo o configuración centralizada y nunca exponer secretos en el cliente o en el repositorio.
+- `banner-social.png` y `banner-social.jpg` se mantienen en el repositorio para previsualizaciones y flujos de compartición.
+- La configuración de notificaciones (`js/onesignal-config.js`) centraliza el App ID público del proyecto; las credenciales y políticas de acceso se gestionan fuera del código cliente.
 
 ---
 
@@ -54,6 +55,6 @@ Compartir múltiples revistas en PDF pesados por mensajería satura el almacenam
 
 Desarrollado y mantenido por **Sol Digital Solutions by EPamar**.
 
-* **Sitio en vivo:** [https://soldigitalsolutions.github.io/revistas-digitales/](https://soldigitalsolutions.github.io/revistas-digitales/)
-* **Contacto profesional:** `soldigitalsolutions@gmail.com`
-* **Apoyo al desarrollo abierto (Ko-fi):** [ko-fi.com/soldigitalsolutions](https://ko-fi.com/soldigitalsolutions)
+- **Sitio en vivo:** [https://soldigitalsolutions.github.io/revistas-digitales/](https://soldigitalsolutions.github.io/revistas-digitales/)
+- **Contacto profesional:** `soldigitalsolutions@gmail.com`
+- **Apoyo al desarrollo abierto (Ko-fi):** [ko-fi.com/soldigitalsolutions](https://ko-fi.com/soldigitalsolutions)
