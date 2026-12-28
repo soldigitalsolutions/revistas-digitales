@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sol-catalogos-v5';
+const CACHE_NAME = 'sol-catalogos-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

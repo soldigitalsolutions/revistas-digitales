@@ -151,10 +151,12 @@
                     <label class="text-xs text-slate-400">Mensaje
                         <textarea id="onesignalPayloadMessage" rows="3" disabled class="onesignal-payload-field mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white disabled:opacity-50">Consulta los catálogos vigentes.</textarea>
                     </label>
-                    <label class="text-xs text-slate-400">URL de campaña
-                        <input id="onesignalPayloadUrl" type="url" value="" placeholder="https://..." disabled class="onesignal-payload-field mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white disabled:opacity-50">
+                    <label class="text-xs text-slate-400">Enlace al abrir
+                        <input id="onesignalPayloadUrl" type="url" value="https://soldigitalsolutions.github.io/revistas-digitales/" placeholder="https://..." disabled class="onesignal-payload-field mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white disabled:opacity-50">
                     </label>
                     <button id="onesignalPreview" type="button" disabled class="px-4 py-2 rounded-xl bg-slate-800 text-slate-400 font-bold text-xs disabled:opacity-50">Vista previa de payload</button>
+                    <button id="onesignalSend" type="button" disabled class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs">Enviar aviso general</button>
+                    <p id="onesignalSendStatus" class="text-xs text-slate-300"></p>
                 </div>
                 <div>
                     <p class="text-xs text-slate-400 mb-2">Vista previa (sin envío)</p>
@@ -474,9 +476,9 @@
             document.getElementById('onesignalPayloadUrl').value = payload.url;
 
             if (!selected.length) {
-                document.getElementById('onesignalPayloadTitle').value = '';
-                document.getElementById('onesignalPayloadMessage').value = '';
-                document.getElementById('onesignalPayloadUrl').value = '';
+                document.getElementById('onesignalPayloadTitle').value = 'Próspero Año Nuevo';
+                document.getElementById('onesignalPayloadMessage').value = 'Próspero Año Nuevo les desea Sol Catálogos';
+                document.getElementById('onesignalPayloadUrl').value = 'https://soldigitalsolutions.github.io/revistas-digitales/';
             }
 
             const summary = document.getElementById('onesignalSelectionSummary');
@@ -570,6 +572,41 @@
         });
 
         document.getElementById('onesignalPreview').addEventListener('click', updateOneSignalPayloadPreview);
+        document.getElementById('onesignalSend').addEventListener('click', async () => {
+            const status = document.getElementById('onesignalSendStatus');
+            if (!supabaseClient || !supabaseAuthenticated) {
+                status.textContent = 'Debes iniciar sesión para enviar.';
+                status.className = 'text-xs text-rose-400';
+                return;
+            }
+
+            const title = document.getElementById('onesignalPayloadTitle').value.trim();
+            const message = document.getElementById('onesignalPayloadMessage').value.trim();
+            const url = document.getElementById('onesignalPayloadUrl').value.trim();
+            if (!title || !message) {
+                status.textContent = 'Completa título y mensaje.';
+                status.className = 'text-xs text-rose-400';
+                return;
+            }
+
+            status.textContent = 'Enviando...';
+            status.className = 'text-xs text-amber-300';
+            const button = document.getElementById('onesignalSend');
+            button.disabled = true;
+            try {
+                const { data, error } = await supabaseClient.functions.invoke('send-push', {
+                    body: { title, message, url: url || 'https://soldigitalsolutions.github.io/revistas-digitales/' }
+                });
+                if (error) throw error;
+                status.textContent = `Enviado: ${typeof data === 'object' ? JSON.stringify(data) : data}`;
+                status.className = 'text-xs text-emerald-300';
+            } catch (error) {
+                status.textContent = `Error: ${error.message || 'No se pudo enviar el aviso.'}`;
+                status.className = 'text-xs text-rose-400';
+            } finally {
+                button.disabled = false;
+            }
+        });
         ['onesignalPayloadTitle', 'onesignalPayloadMessage', 'onesignalPayloadUrl'].forEach((id) => {
             document.getElementById(id).addEventListener('input', updateOneSignalPayloadPreview);
         });
@@ -598,6 +635,8 @@
             document.querySelector('#supabaseAuthSection input[type="email"]').closest('label').classList.toggle('hidden', authenticated);
             document.querySelector('#supabaseAuthSection input[type="password"]').closest('label').classList.toggle('hidden', authenticated);
             document.getElementById('supabaseSignOut').classList.toggle('hidden', !authenticated);
+            const sendButton = document.getElementById('onesignalSend');
+            if (sendButton) sendButton.disabled = !authenticated;
         }
 
         function toLocalCatalog(row, index) {

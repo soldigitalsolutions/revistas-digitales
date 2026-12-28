@@ -1,7 +1,7 @@
 (function (global) {
     const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     const DEFAULT_APP_ID = 'ef954d9f-1a22-4465-a625-13ccc70f4b3c';
-    const GENERAL_PAYLOAD_URL = 'https://soldigitalsolutions.github.io/revistas-digitales/index.html';
+    const GENERAL_PAYLOAD_URL = 'https://soldigitalsolutions.github.io/revistas-digitales/';
     const override = global.OneSignalLabConfig || {};
     const queryParams = new URLSearchParams(global.location ? global.location.search : '');
     const config = {
