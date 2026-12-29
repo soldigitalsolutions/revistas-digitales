@@ -37,8 +37,8 @@ Deno.serve(async (req) => {
     const payload: Record<string, unknown> = {
       app_id: appId,
       included_segments: ["Subscribed Users"],
-      headings: { en: title },
-      contents: { en: message },
+      headings: { en: title, es: title },
+      contents: { en: message, es: message },
     };
     if (url) payload.url = url;
 
