@@ -105,7 +105,7 @@
                 available: false,
                 appId: config.appId,
                 label: 'Notificaciones manuales (pendiente de App ID)',
-                detail: 'Deshabilitado en este laboratorio; no se cargó SDK ni App ID.'
+                detail: 'App ID pendiente o inválido.'
             };
         }
 
@@ -116,7 +116,7 @@
             label: 'Notificaciones manuales',
             detail: isAvailable()
                 ? 'Configuración disponible.'
-                : 'App ID configurado, pero OneSignal no está disponible en esta página.'
+                : 'App ID configurado; SDK de OneSignal no disponible todavía.'
         };
     }
 

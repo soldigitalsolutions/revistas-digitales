@@ -43,8 +43,53 @@
         OneSignalDeferred.push(async function (OneSignal) {
             await OneSignal.init({
                 appId: "ef954d9f-1a22-4465-a625-13ccc70f4b3c",
-                allowLocalhostAsSecureOrigin: true
+                allowLocalhostAsSecureOrigin: true,
+                notifyButton: {
+                    enable: true,
+                    prenotify: true,
+                    showCredit: false,
+                    position: "bottom-right",
+                    text: {
+                        messageActionButtonLabel: "Activar",
+                        messagePostSubscribedLabel: "Notificaciones activadas",
+                        tipStateUnsubscribed: "Recibir avisos de Sol Catálogos",
+                        tipStateSubscribed: "Estás suscrito a los avisos",
+                        tipStateBlocked: "Notificaciones bloqueadas",
+                        messagePrerequisites: "Activa las notificaciones",
+                        messageUnsupported: "Tu navegador no admite notificaciones",
+                        messageActionButtonMessage: "Recibir avisos",
+                        dialogMainMessage: "Recibe avisos de campañas y pedidos",
+                        dialogActionMessage: "Activar",
+                        dialogRejectButton: "Ahora no",
+                        dialogAcceptButton: "Activar"
+                    }
+                },
+                promptOptions: {
+                    slidedown: {
+                        prompts: [{
+                            type: "push",
+                            autoPrompt: false,
+                            text: {
+                                actionMessage: "¿Deseas que te avisemos antes de que cierren los pedidos? Activa las notificaciones de Sol Catálogos y te recordamos.",
+                                acceptButton: "Quiero estar al día",
+                                cancelButton: "Ahora no"
+                            }
+                        }]
+                    }
+                }
             });
+
+            setTimeout(async () => {
+                try {
+                    const isPushSupported = await OneSignal.Notifications.isPushSupported();
+                    const permission = await OneSignal.Notifications.permission;
+                    if (isPushSupported && permission !== "granted") {
+                        await OneSignal.Slidedown.promptPush();
+                    }
+                } catch (error) {
+                    console.warn("No se pudo iniciar el aviso de notificaciones:", error);
+                }
+            }, 3000);
         });
     </script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">

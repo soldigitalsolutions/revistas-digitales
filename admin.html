@@ -110,7 +110,7 @@
                     </div>
                     <div>
                         <h2 id="onesignalStatusTitle" class="font-medium text-amber-400">Notificaciones manuales (pendiente de App ID)</h2>
-                        <p id="onesignalStatusDetail" class="text-xs text-slate-400 mt-1">Deshabilitado en este laboratorio; no se cargó SDK ni App ID.</p>
+                        <p id="onesignalStatusDetail" class="text-xs text-slate-400 mt-1">Configuración de avisos disponible para envío desde el panel.</p>
                     </div>
                 </div>
                 <span id="onesignalStatusBadge" class="inline-flex self-start items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] uppercase tracking-wider font-bold text-amber-300">
@@ -131,7 +131,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-200">Catálogos para la notificación</h3>
-                        <p class="text-xs text-slate-400 mt-1">Selecciona las marcas cargadas en el panel. No se enviarán push desde este laboratorio.</p>
+                        <p class="text-xs text-slate-400 mt-1">Selecciona las marcas cargadas en el panel o redacta un aviso general.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button id="onesignalSelectAll" type="button" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-200 text-xs hover:border-orange-400">Seleccionar todas</button>
@@ -493,9 +493,7 @@
             const status = window.OneSignalConfig ? window.OneSignalConfig.getStatus() : { configured: false, appId: '' };
             const payload = {
                 headings: { en: document.getElementById('onesignalPayloadTitle').value || '' },
-                contents: { en: document.getElementById('onesignalPayloadMessage').value || '' },
-                lab: true,
-                send_disabled: true
+                contents: { en: document.getElementById('onesignalPayloadMessage').value || '' }
             };
             const campaignUrl = document.getElementById('onesignalPayloadUrl').value.trim();
             if (campaignUrl) payload.url = campaignUrl;
