@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistema de Avisos — Sol - Venta por Catálogo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/tsparticles-slim@2/tsparticles.slim.bundle.min.js"></script>
@@ -17,17 +20,36 @@
     }
 
     body {
-      background: radial-gradient(circle at 18% 0%, #2c1b10 0%, var(--bg-base) 58%);
+      background:
+        radial-gradient(circle at 14% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 46%),
+        radial-gradient(circle at 86% 10%, rgba(251, 113, 133, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 50% 100%, #26160e 0%, var(--bg-base) 65%);
+      background-color: var(--bg-base);
       color: #fef3c7;
       min-height: 100vh;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     }
 
-    #tsparticles-stage {
+    h1, h2, h3, .font-display, .swal2-title {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+
+    input, select, button, textarea {
+      font-family: inherit;
+    }
+
+    #tsparticles-stage,
+    #fireworks-stage {
       position: fixed;
       inset: 0;
+      width: 100vw;
+      height: 100vh;
       z-index: 5;
       pointer-events: none;
+    }
+
+    #fireworks-stage {
+      z-index: 15;
     }
 
     /* Logo real de Sol con respiración y halo cálido */
@@ -57,14 +79,75 @@
       50% { transform: scale(1.045); box-shadow: 0 0 36px var(--accent); }
     }
 
+    .banner-stage {
+      perspective: 1200px;
+    }
+
     .glass-banner {
       position: relative;
       overflow: hidden;
-      background: linear-gradient(125deg, rgba(28, 22, 18, 0.88), rgba(45, 33, 24, 0.74));
-      backdrop-filter: blur(14px);
+      background: linear-gradient(135deg, rgba(38, 26, 19, 0.78), rgba(48, 31, 22, 0.72));
       border: 1px solid var(--accent-soft);
       border-radius: 28px;
-      transition: border-color 220ms ease, box-shadow 220ms ease;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 245, 224, 0.16),
+        0 22px 48px -22px rgba(0, 0, 0, 0.62);
+      transform-style: preserve-3d;
+      transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 260ms ease;
+      will-change: transform;
+    }
+
+    @supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+      .glass-banner {
+        background: linear-gradient(135deg, rgba(38, 26, 19, 0.48), rgba(52, 34, 24, 0.38));
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+      }
+    }
+
+    .glass-banner h2,
+    .glass-banner p,
+    .editorial-card h3 {
+      text-shadow: 0 1px 3px rgba(14, 9, 6, 0.65);
+    }
+
+    .glass-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(420px circle at var(--mx, 80%) var(--my, 20%), rgba(255, 243, 214, 0.12), transparent 60%);
+      transition: opacity 260ms ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .glass-banner:hover {
+        border-color: var(--accent);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 245, 224, 0.14),
+          0 28px 56px -18px rgba(0, 0, 0, 0.78),
+          0 0 34px -10px var(--accent-soft);
+      }
+
+      .glass-banner:hover::before {
+        opacity: 1;
+      }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .glass-banner {
+        transform: none !important;
+        transition: border-color 220ms ease, box-shadow 220ms ease !important;
+      }
+      .glass-banner::before,
+      .footer-compact::before {
+        display: none;
+      }
+      .footer-compact {
+        transition: none !important;
+      }
     }
 
     .glass-banner::after {
@@ -75,6 +158,182 @@
       background: radial-gradient(circle at 86% 18%, var(--accent-soft), transparent 58%);
     }
 
+    /* Tarjetas, campos y botones en cristal cálido */
+    .editorial-card {
+      background: linear-gradient(155deg, rgba(36, 25, 19, 0.78), rgba(28, 19, 14, 0.74));
+      border: 1px solid rgba(255, 234, 198, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 245, 224, 0.12),
+        0 18px 40px -22px rgba(0, 0, 0, 0.58);
+    }
+
+    .glass-field {
+      background: rgba(34, 23, 17, 0.74);
+      border: 1px solid rgba(255, 234, 198, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.08);
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .glass-field:focus,
+    .glass-field:focus-within {
+      outline: none;
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(42, 28, 20, 0.65);
+    }
+
+    @supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+      .editorial-card {
+        background: linear-gradient(155deg, rgba(36, 25, 19, 0.46), rgba(26, 18, 13, 0.42));
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+      }
+
+      .glass-field {
+        background: rgba(34, 23, 17, 0.44);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+      }
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #fb7185);
+      color: #14100d;
+      box-shadow: 0 8px 22px -8px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 26px -8px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 244, 224, 0.08);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 234, 198, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.12);
+      color: #fef3c7;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 244, 224, 0.16);
+      border-color: rgba(255, 234, 198, 0.34);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-draft {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.90), rgba(52, 211, 153, 0.85));
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(167, 243, 208, 0.38);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 24px -10px rgba(16, 185, 129, 0.45);
+      color: #052e16;
+      transition: filter 180ms ease, transform 180ms ease;
+    }
+
+    .btn-draft:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-publish {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.82), rgba(251, 113, 133, 0.72));
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(254, 205, 211, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 26px -10px rgba(225, 29, 72, 0.50);
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(20, 8, 12, 0.65);
+      transition: filter 180ms ease, transform 180ms ease;
+    }
+
+    .btn-publish:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-catalog {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #14100d;
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 52%, #fb7185 100%);
+      box-shadow: 0 12px 28px -10px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, filter 220ms ease;
+    }
+
+    .btn-catalog:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 16px 34px -10px rgba(245, 158, 11, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .btn-catalog svg {
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn-catalog:hover svg {
+      transform: translateX(3px);
+    }
+
+    /* Franja compacta del footer con textura de puntos y spotlight sutil */
+    .footer-compact {
+      position: relative;
+      overflow: hidden;
+      background-color: rgba(24, 17, 13, 0.76);
+      background-image: radial-gradient(rgba(253, 230, 138, 0.12) 1px, transparent 1px);
+      background-size: 16px 16px;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 234, 198, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 245, 224, 0.12),
+        0 16px 36px -22px rgba(0, 0, 0, 0.65);
+      transition: border-color 220ms ease, box-shadow 220ms ease;
+    }
+
+    .footer-compact::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(280px circle at var(--fx, 50%) var(--fy, 50%), rgba(245, 158, 11, 0.16), transparent 68%);
+      transition: opacity 240ms ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .footer-compact:hover {
+        border-color: rgba(251, 191, 36, 0.36);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 245, 224, 0.18),
+          0 20px 42px -20px rgba(0, 0, 0, 0.72),
+          0 0 24px -12px var(--accent-soft);
+      }
+
+      .footer-compact:hover::before {
+        opacity: 1;
+      }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .footer-compact::before {
+        display: none;
+      }
+    }
+
     /* Tab pill glide */
     .pill-track {
       position: relative;
@@ -82,8 +341,11 @@
       gap: 4px;
       padding: 4px;
       border-radius: 999px;
-      background: rgba(24, 18, 14, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(34, 23, 17, 0.62);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 234, 198, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.10);
     }
 
     .pill-indicator {
@@ -137,13 +399,43 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .sol-logo-wrap { animation: none !important; }
-      .pill-indicator { transition: none !important; }
+      .sol-logo-wrap {
+        animation: none !important;
+      }
+      .pill-indicator,
+      .btn-primary,
+      .btn-ghost,
+      .btn-catalog,
+      .btn-catalog svg {
+        transition: none !important;
+      }
+      .btn-primary:hover,
+      .btn-ghost:hover:not(:disabled),
+      .btn-catalog:hover,
+      .btn-catalog:hover svg {
+        transform: none !important;
+      }
+      .glass-banner {
+        transform: none !important;
+        transition: none !important;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 245, 224, 0.10),
+          0 20px 44px -20px rgba(0, 0, 0, 0.72),
+          0 0 26px -10px var(--accent-soft);
+      }
+      .glass-banner::before,
+      .footer-compact::before {
+        display: none;
+      }
+      .footer-compact {
+        transition: none !important;
+      }
     }
   </style>
 </head>
 <body class="p-4 md:p-8 relative z-10">
   <div id="tsparticles-stage"></div>
+  <canvas id="fireworks-stage"></canvas>
 
   <div class="max-w-5xl mx-auto space-y-6 relative z-20">
     <!-- Cabecera con Logo real de Sol -->
@@ -163,13 +455,13 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-new-campaign" class="px-4 py-2 rounded-full font-semibold text-sm text-stone-950 transition hover:brightness-110" style="background: var(--accent)">
+        <button id="btn-new-campaign" class="btn-primary px-4 py-2 rounded-full font-semibold text-sm">
           + Nueva Campaña
         </button>
-        <button id="btn-delete-campaign" class="px-3.5 py-2 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30 font-semibold text-sm hover:bg-rose-500/30">
+        <button id="btn-delete-campaign" class="px-3.5 py-2 rounded-full bg-rose-500/15 text-rose-200 border border-rose-400/30 font-semibold text-sm hover:bg-rose-500/25 transition">
           Eliminar
         </button>
-        <button id="btn-reset-defaults" class="px-3.5 py-2 rounded-full bg-white/10 text-stone-200 border border-white/15 text-sm hover:bg-white/15">
+        <button id="btn-reset-defaults" class="btn-ghost px-3.5 py-2 rounded-full text-sm">
           Restaurar
         </button>
       </div>
@@ -183,78 +475,116 @@
     </div>
 
     <!-- Banner principal -->
-    <section id="banner-preview" class="glass-banner p-6 md:p-8 shadow-2xl">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div class="space-y-2 max-w-2xl">
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="theme-badge" class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full border"></span>
-            <span id="status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-900/80 text-stone-300 border border-white/10"></span>
+    <div class="banner-stage">
+      <section id="banner-preview" class="glass-banner p-6 md:p-8 shadow-2xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="theme-badge" class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full border"></span>
+              <span id="status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-900/80 text-stone-300 border border-white/10"></span>
+            </div>
+            <h2 id="banner-title" class="text-2xl md:text-3xl font-bold text-white"></h2>
+            <p id="banner-message" class="text-stone-300 text-sm md:text-base leading-relaxed"></p>
           </div>
-          <h2 id="banner-title" class="text-2xl font-bold text-white"></h2>
-          <p id="banner-message" class="text-stone-300 text-sm md:text-base leading-relaxed"></p>
-        </div>
 
-        <div class="flex flex-wrap gap-3 shrink-0">
-          <button id="btn-open-modal" class="px-4 py-2.5 rounded-full text-stone-950 font-semibold text-sm hover:brightness-110 transition" style="background: var(--accent)">
-            Probar Modal Editorial
-          </button>
-          <button id="btn-clear-effects" class="px-4 py-2.5 rounded-full bg-white/10 text-stone-100 font-medium text-sm border border-white/15 hover:bg-white/15 transition">
-            Limpiar Efectos
-          </button>
+          <div class="flex flex-wrap gap-3 shrink-0">
+            <button id="btn-open-modal" class="btn-primary px-4 py-2.5 rounded-full font-semibold text-sm">
+              Probar Modal Editorial
+            </button>
+            <button id="btn-clear-effects" class="btn-ghost px-4 py-2.5 rounded-full font-medium text-sm">
+              Limpiar Efectos
+            </button>
+            <button id="btn-restore-snapshot" class="btn-ghost px-4 py-2.5 rounded-full font-medium text-sm" disabled>
+              Restaurar antes del efecto
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <!-- Editor en vivo -->
-    <section class="rounded-3xl bg-stone-950/75 border border-white/10 p-5 md:p-6 space-y-4">
+    <section class="editorial-card rounded-3xl p-5 md:p-6 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-semibold text-base text-white">Editor de Campaña (cambios de color y efecto en vivo)</h3>
         <span id="campaign-key-label" class="text-xs text-stone-400 font-mono"></span>
       </div>
 
       <div class="grid md:grid-cols-3 gap-3">
-        <input id="inp-label" type="text" placeholder="Nombre de pestaña" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-white/15 text-sm text-white" />
-        <input id="inp-title" type="text" placeholder="Título del aviso" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-white/15 text-sm text-white" />
-        <select id="sel-effect" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-white/15 text-sm text-white">
-          <option value="destellos">Destellos y Estelas</option>
-          <option value="chispas">Chispas Cromáticas</option>
-          <option value="polvo_dorado">Polvo Dorado</option>
-          <option value="petalos">Pétalos / Flores Suaves</option>
-          <option value="botanico">Acentos Botánicos (Verdes/Cactus)</option>
-          <option value="none">Sin Partículas</option>
+        <input id="inp-label" type="text" placeholder="Nombre de pestaña" class="glass-field px-3.5 py-2.5 rounded-xl text-sm text-white" />
+        <input id="inp-title" type="text" placeholder="Título del aviso" class="glass-field px-3.5 py-2.5 rounded-xl text-sm text-white" />
+        <select id="sel-effect" class="glass-field px-3.5 py-2.5 rounded-xl text-sm text-white">
+          <option value="dorado_clasico" class="bg-stone-900">Dorado Clásico (Chispas y Estelas)</option>
+          <option value="fuegos_multicolor" class="bg-stone-900">Fuegos Artificiales Multicolor</option>
+          <option value="happy_new_year" class="bg-stone-900">Celebración · Happy New Year</option>
+          <option value="chispas" class="bg-stone-900">Chispas Cromáticas</option>
+          <option value="polvo_dorado" class="bg-stone-900">Polvo Dorado</option>
+          <option value="petalos" class="bg-stone-900">Pétalos / Flores Suaves</option>
+          <option value="botanico" class="bg-stone-900">Acentos Botánicos (Verdes/Cactus)</option>
+          <option value="none" class="bg-stone-900">Sin Partículas</option>
         </select>
       </div>
 
       <div class="grid md:grid-cols-4 gap-3 items-center">
-        <div class="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-stone-900 border border-white/15">
+        <div class="glass-field flex items-center gap-3 px-3 py-1.5 rounded-xl">
           <input id="inp-accent" type="color" value="#f59e0b" class="h-8 w-10 rounded cursor-pointer bg-transparent border-0" />
-          <span id="accent-hex" class="text-xs font-mono text-stone-300">#f59e0b</span>
+          <span id="accent-hex" class="text-xs font-mono text-stone-200">#f59e0b</span>
         </div>
-        <input id="inp-message" type="text" placeholder="Mensaje para clientas" class="md:col-span-3 px-3.5 py-2.5 rounded-xl bg-stone-900 border border-white/15 text-sm text-white" />
+        <input id="inp-message" type="text" placeholder="Mensaje para usuarios" class="glass-field md:col-span-3 px-3.5 py-2.5 rounded-xl text-sm text-white" />
       </div>
     </section>
 
     <!-- Acciones -->
     <section class="grid md:grid-cols-2 gap-4">
-      <div class="rounded-3xl bg-stone-950/75 border border-white/10 p-5 space-y-3">
+      <div class="editorial-card rounded-3xl p-5 space-y-3">
         <h3 class="font-semibold text-base text-white">Guardar Borrador</h3>
-        <button id="btn-save-draft" class="w-full py-2.5 px-4 rounded-full bg-emerald-500 text-stone-950 font-semibold text-sm hover:brightness-110 transition">
+        <button id="btn-save-draft" class="btn-draft w-full py-2.5 px-4 rounded-full font-semibold text-sm">
           <span id="save-label">Guardar Campaña en Borrador</span>
         </button>
       </div>
 
-      <div class="rounded-3xl bg-stone-950/75 border border-white/10 p-5 space-y-3">
+      <div class="editorial-card rounded-3xl p-5 space-y-3">
         <h3 class="font-semibold text-base text-white">Publicación Segura</h3>
-        <button id="btn-hold-publish" class="hold-btn w-full py-2.5 px-4 rounded-full bg-rose-500/90 text-white font-semibold text-sm border border-rose-300/30">
+        <button id="btn-hold-publish" class="hold-btn btn-publish w-full py-2.5 px-4 rounded-full font-semibold text-sm">
           <div class="hold-fill" id="hold-fill"></div>
           <span class="relative z-10" id="hold-label">Mantener para Publicar</span>
         </button>
       </div>
     </section>
+
+    <!-- Footer compacto y barra de firma separada -->
+    <footer class="space-y-4">
+      <div id="footer-compact-card" class="footer-compact rounded-3xl px-5 py-4 md:px-7 md:py-5">
+        <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+          <div class="space-y-1">
+            <h2 class="font-display text-lg md:text-xl font-bold tracking-tight text-white">
+              Sol - Venta por Catálogo
+            </h2>
+            <p class="text-xs md:text-sm text-stone-300 leading-relaxed">
+              Edición digital de catálogos y avisos de temporada para nuestros usuarios.
+            </p>
+          </div>
+
+          <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn-catalog shrink-0">
+            <span>Explorar Catálogo</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="border-t border-white/10 pt-3.5 pb-1 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 text-xs text-stone-400 text-center">
+        <span class="font-medium text-amber-200/90">Sol Digital Solutions by <em class="italic text-amber-100">EPamar</em></span>
+        <span class="hidden sm:inline text-stone-600">·</span>
+        <span>© 2025 - 2026 · Todos los derechos reservados</span>
+      </div>
+    </footer>
   </div>
 
   <script>
     const STORAGE_KEY = 'sol_preview_campaigns_v2';
+    const SNAPSHOT_KEY = 'sol_preview_snapshot_v1';
     const DEFAULT_CAMPAIGNS = [
       {
         id: 'ano_nuevo_2027',
@@ -262,7 +592,7 @@
         title: '¡Feliz Año Nuevo 2027!',
         message: 'Gracias por acompañarnos este ciclo. Ya están disponibles las ediciones de enero.',
         accent: '#f59e0b',
-        effect: 'destellos',
+        effect: 'dorado_clasico',
         published: true
       },
       {
@@ -286,17 +616,68 @@
     ];
 
     const EFFECT_CONFIG = {
-      destellos: { colors: ['#fbbf24', '#fde68a', '#fb923c', '#ffffff'], speed: 2.8, count: 46, dir: 'top', sides: 4 },
-      chispas: { colors: ['#fb7185', '#facc15', '#38bdf8', '#c084fc'], speed: 2.4, count: 48, dir: 'top', sides: 5 },
-      polvo_dorado: { colors: ['#fde68a', '#f59e0b', '#fef3c7'], speed: 0.7, count: 22, dir: 'none', sides: 6 },
-      petalos: { colors: ['#fda4af', '#fecdd3', '#fb923c', '#fde68a'], speed: 1.5, count: 32, dir: 'bottom', sides: 6 },
-      botanico: { colors: ['#34d399', '#10b981', '#a7f3d0', '#fde68a'], speed: 1.0, count: 24, dir: 'bottom', sides: 5 },
-      none: { colors: [], speed: 0, count: 0, dir: 'none', sides: 4 }
+      dorado_clasico: { colors: ['#fbbf24', '#fde68a', '#fb923c', '#fffbeb'], speed: 2.6, count: 44, dir: 'top', sides: 4, trail: true },
+      destellos: { colors: ['#fbbf24', '#fde68a', '#fb923c', '#fffbeb'], speed: 2.6, count: 44, dir: 'top', sides: 4, trail: true },
+      chispas: { colors: ['#fb7185', '#facc15', '#38bdf8', '#c084fc'], speed: 2.4, count: 48, dir: 'top', sides: 5, trail: false },
+      polvo_dorado: { colors: ['#fde68a', '#f59e0b', '#fef3c7'], speed: 0.7, count: 22, dir: 'none', sides: 6, trail: false },
+      petalos: { colors: ['#fda4af', '#fecdd3', '#fb923c', '#fde68a'], speed: 1.5, count: 32, dir: 'bottom', sides: 6, trail: false },
+      botanico: { colors: ['#34d399', '#10b981', '#a7f3d0', '#fde68a'], speed: 1.0, count: 24, dir: 'bottom', sides: 5, trail: false },
+      none: { colors: [], speed: 0, count: 0, dir: 'none', sides: 4, trail: false }
     };
+
+    const FIREWORK_PALETTES = [
+      ['#fbbf24', '#fde68a', '#fffbeb', '#fb923c'],
+      ['#fb7185', '#f472b6', '#facc15', '#ffffff'],
+      ['#38bdf8', '#818cf8', '#c084fc', '#f0abfc'],
+      ['#34d399', '#a7f3d0', '#fde047', '#ffffff']
+    ];
+    const GOLD_PALETTE = ['#fffbeb', '#fde68a', '#fbbf24', '#f59e0b', '#fb923c'];
+
+    function getMaxParticles() {
+      return window.innerWidth < 768 ? 140 : 240;
+    }
 
     let campaigns = loadCampaigns();
     let activeId = campaigns[0]?.id || null;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let lastSnapshot = loadSnapshot();
+    let fireworkRaf = null;
+    let fireworkBurstTimer = null;
+    let fireworkRockets = [];
+    let fireworkParticles = [];
+    let celebrationBanner = null;
+
+    function loadSnapshot() {
+      try {
+        const raw = sessionStorage.getItem(SNAPSHOT_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function updateRestoreButtonState() {
+      const btn = document.getElementById('btn-restore-snapshot');
+      if (btn) btn.disabled = !lastSnapshot;
+    }
+
+    function saveEffectSnapshot() {
+      const current = getActive();
+      if (!current) return;
+      lastSnapshot = {
+        id: current.id,
+        label: current.label,
+        title: current.title,
+        message: current.message,
+        accent: current.accent,
+        effect: current.effect,
+        published: current.published
+      };
+      try {
+        sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(lastSnapshot));
+      } catch (_) {}
+      updateRestoreButtonState();
+    }
 
     function loadCampaigns() {
       try {
@@ -329,11 +710,309 @@
       if (indicator) indicator.style.backgroundColor = hex;
     }
 
+    function stopFireworks() {
+      if (fireworkRaf) cancelAnimationFrame(fireworkRaf);
+      if (fireworkBurstTimer) clearTimeout(fireworkBurstTimer);
+      fireworkRaf = null;
+      fireworkBurstTimer = null;
+      fireworkRockets = [];
+      fireworkParticles = [];
+      celebrationBanner = null;
+      const canvas = document.getElementById('fireworks-stage');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function spawnBurstAt(cx, cy, palette, countOverride) {
+      const cap = getMaxParticles();
+      const available = cap - fireworkParticles.length;
+      if (available <= 0) return;
+      const count = Math.min(countOverride || 42, available);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const speed = 1.8 + Math.random() * 4.4;
+        fireworkParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.0085 + Math.random() * 0.008,
+          size: 2.0 + Math.random() * 2.4,
+          color: palette[i % palette.length],
+          trail: [{ x: cx, y: cy }]
+        });
+      }
+    }
+
+    function startGoldSparks() {
+      stopFireworks();
+      const canvas = document.getElementById('fireworks-stage');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const cap = window.innerWidth < 768 ? 55 : 90;
+
+      const seedSpark = (fromBottom) => {
+        const x = Math.random() * canvas.width;
+        const y = fromBottom ? canvas.height + 10 : Math.random() * canvas.height;
+        return {
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 0.65,
+          vy: -(0.7 + Math.random() * 1.45),
+          alpha: 0.45 + Math.random() * 0.5,
+          decay: 0.003 + Math.random() * 0.0035,
+          size: 2.2 + Math.random() * 2.6,
+          color: GOLD_PALETTE[Math.floor(Math.random() * GOLD_PALETTE.length)],
+          trail: [{ x, y }]
+        };
+      };
+
+      for (let i = 0; i < Math.floor(cap * 0.75); i++) {
+        fireworkParticles.push(seedSpark(false));
+      }
+
+      const tick = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'lighter';
+
+        while (fireworkParticles.length < cap) {
+          fireworkParticles.push(seedSpark(true));
+        }
+
+        for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+          const p = fireworkParticles[i];
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 8) p.trail.shift();
+
+          p.x += p.vx + Math.sin(p.y * 0.015) * 0.22;
+          p.y += p.vy;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0 || p.y < -20) {
+            fireworkParticles.splice(i, 1);
+            continue;
+          }
+
+          if (p.trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(p.trail[0].x, p.trail[0].y);
+            for (let t = 1; t < p.trail.length; t++) {
+              ctx.lineTo(p.trail[t].x, p.trail[t].y);
+            }
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = p.size * 0.75;
+            ctx.globalAlpha = p.alpha * 0.45;
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        fireworkRaf = requestAnimationFrame(tick);
+      };
+
+      fireworkRaf = requestAnimationFrame(tick);
+    }
+
+    function startFireworks(withNewYearSpecial) {
+      stopFireworks();
+      const canvas = document.getElementById('fireworks-stage');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      if (withNewYearSpecial) {
+        celebrationBanner = {
+          text: 'Happy New Year',
+          start: performance.now(),
+          duration: 4400
+        };
+      }
+
+      const launchRocket = (txOverride, tyOverride) => {
+        if (fireworkParticles.length >= getMaxParticles() * 0.92) return;
+        const palette = FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
+        const startX = canvas.width * (0.12 + Math.random() * 0.76);
+        const targetX = txOverride ?? canvas.width * (0.10 + Math.random() * 0.80);
+        const targetY = tyOverride ?? canvas.height * (0.10 + Math.random() * 0.34);
+        const speed = 9 + Math.random() * 3.5;
+        const dx = targetX - startX;
+        const dy = targetY - (canvas.height + 10);
+        const dist = Math.hypot(dx, dy) || 1;
+        fireworkRockets.push({
+          x: startX,
+          y: canvas.height + 10,
+          vx: (dx / dist) * speed,
+          vy: (dy / dist) * speed,
+          targetY,
+          palette,
+          trail: [{ x: startX, y: canvas.height + 10 }]
+        });
+      };
+
+      const scheduleSalvo = () => {
+        const salvoCount = Math.random() < 0.38 ? 3 : 2;
+        for (let s = 0; s < salvoCount; s++) {
+          setTimeout(() => {
+            if (fireworkRaf) launchRocket();
+          }, s * 220);
+        }
+        fireworkBurstTimer = setTimeout(scheduleSalvo, 1150 + Math.random() * 750);
+      };
+
+      const tick = (now) => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Cohetes ascendentes con estela
+        for (let i = fireworkRockets.length - 1; i >= 0; i--) {
+          const r = fireworkRockets[i];
+          r.trail.push({ x: r.x, y: r.y });
+          if (r.trail.length > 9) r.trail.shift();
+          r.x += r.vx;
+          r.y += r.vy;
+
+          if (r.trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(r.trail[0].x, r.trail[0].y);
+            for (let t = 1; t < r.trail.length; t++) ctx.lineTo(r.trail[t].x, r.trail[t].y);
+            ctx.strokeStyle = r.palette[0];
+            ctx.lineWidth = 2.4;
+            ctx.globalAlpha = 0.78;
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (r.y <= r.targetY) {
+            spawnBurstAt(r.x, r.y, r.palette, 44);
+            fireworkRockets.splice(i, 1);
+          }
+        }
+
+        // Partículas de explosión con estela y gravedad
+        for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+          const p = fireworkParticles[i];
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 6) p.trail.shift();
+
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.042;
+          p.vx *= 0.985;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            fireworkParticles.splice(i, 1);
+            continue;
+          }
+
+          if (p.trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(p.trail[0].x, p.trail[0].y);
+            for (let t = 1; t < p.trail.length; t++) ctx.lineTo(p.trail[t].x, p.trail[t].y);
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = p.size * 0.7;
+            ctx.globalAlpha = p.alpha * 0.5;
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Leyenda temporal breve integrada a las partículas
+        if (celebrationBanner) {
+          const elapsed = now - celebrationBanner.start;
+          if (elapsed >= celebrationBanner.duration) {
+            celebrationBanner = null;
+          } else {
+            const progress = elapsed / celebrationBanner.duration;
+            const fadeIn = Math.min(1, progress / 0.16);
+            const fadeOut = progress > 0.72 ? Math.max(0, 1 - (progress - 0.72) / 0.28) : 1;
+            const alpha = fadeIn * fadeOut;
+            const cx = canvas.width / 2;
+            const cy = Math.min(62, canvas.height * 0.09);
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = alpha;
+            const fontSize = canvas.width < 640 ? 24 : 36;
+            ctx.font = `700 ${fontSize}px Fraunces, Georgia, serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(251, 191, 36, 0.85)';
+            ctx.shadowBlur = 22;
+            const textGrad = ctx.createLinearGradient(cx - 140, cy, cx + 140, cy);
+            textGrad.addColorStop(0, '#fffbeb');
+            textGrad.addColorStop(0.5, '#fde68a');
+            textGrad.addColorStop(1, '#fb7185');
+            ctx.fillStyle = textGrad;
+            ctx.fillText(celebrationBanner.text, cx, cy);
+            ctx.restore();
+          }
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        fireworkRaf = requestAnimationFrame(tick);
+      };
+
+      if (withNewYearSpecial) {
+        launchRocket(canvas.width * 0.22, canvas.height * 0.16);
+        setTimeout(() => fireworkRaf && launchRocket(canvas.width * 0.78, canvas.height * 0.16), 180);
+        setTimeout(() => fireworkRaf && launchRocket(canvas.width * 0.5, canvas.height * 0.13), 360);
+      } else {
+        launchRocket();
+      }
+      scheduleSalvo();
+      fireworkRaf = requestAnimationFrame(tick);
+    }
+
     async function renderParticles(effectKey) {
       const existing = tsParticles.domItem?.(0);
       if (existing) existing.destroy();
+      stopFireworks();
+
+      if (reducedMotion || effectKey === 'none') return;
+
+      if (effectKey === 'dorado_clasico' || effectKey === 'destellos') {
+        startGoldSparks();
+        return;
+      }
+
+      if (effectKey === 'fuegos_multicolor') {
+        startFireworks(false);
+        return;
+      }
+
+      if (effectKey === 'happy_new_year') {
+        startFireworks(true);
+        return;
+      }
+
       const cfg = EFFECT_CONFIG[effectKey] || EFFECT_CONFIG.none;
-      if (reducedMotion || !cfg.count) return;
+      if (!cfg.count) return;
 
       await tsParticles.load('tsparticles-stage', {
         fullScreen: { enable: false },
@@ -348,7 +1027,7 @@
             speed: cfg.speed,
             direction: cfg.dir,
             outModes: { default: 'out' },
-            trail: { enable: effectKey === 'destellos', length: 5, fill: { color: 'transparent' } }
+            trail: { enable: Boolean(cfg.trail), length: 5, fill: { color: 'transparent' } }
           }
         }
       });
@@ -394,21 +1073,31 @@
       document.getElementById('banner-message').textContent = current.message;
       document.getElementById('campaign-key-label').textContent = `ID: ${current.id}`;
 
+      const normalizedEffect = current.effect === 'destellos' ? 'dorado_clasico' : current.effect;
       document.getElementById('inp-label').value = current.label;
       document.getElementById('inp-title').value = current.title;
-      document.getElementById('sel-effect').value = current.effect;
+      document.getElementById('sel-effect').value = normalizedEffect;
       document.getElementById('inp-accent').value = current.accent;
       document.getElementById('inp-message').value = current.message;
 
       requestAnimationFrame(updatePillPosition);
-      renderParticles(current.effect);
+      updateRestoreButtonState();
+      renderParticles(normalizedEffect);
     }
 
-    // Actualización instantánea de color y efecto al editar
+    // Captura snapshot previo y aplica cambios en vivo
+    ['inp-label', 'inp-title', 'inp-message'].forEach((id) => {
+      document.getElementById(id).addEventListener('focus', saveEffectSnapshot);
+    });
+    document.getElementById('inp-accent').addEventListener('pointerdown', saveEffectSnapshot);
     document.getElementById('inp-accent').addEventListener('input', (e) => {
+      if (!lastSnapshot) saveEffectSnapshot();
       applyAccentLive(e.target.value);
     });
     document.getElementById('sel-effect').addEventListener('change', (e) => {
+      saveEffectSnapshot();
+      const current = getActive();
+      if (current) current.effect = e.target.value;
       renderParticles(e.target.value);
     });
 
@@ -488,8 +1177,29 @@
     });
 
     document.getElementById('btn-clear-effects').addEventListener('click', () => {
+      saveEffectSnapshot();
       const existing = tsParticles.domItem?.(0);
       if (existing) existing.destroy();
+      stopFireworks();
+    });
+
+    document.getElementById('btn-restore-snapshot').addEventListener('click', () => {
+      if (!lastSnapshot) return;
+      const target = campaigns.find(c => c.id === lastSnapshot.id) || getActive();
+      if (!target) return;
+      target.label = lastSnapshot.label;
+      target.title = lastSnapshot.title;
+      target.message = lastSnapshot.message;
+      target.accent = lastSnapshot.accent;
+      target.effect = lastSnapshot.effect;
+      activeId = target.id;
+      persistCampaigns();
+      renderUI();
+
+      const btn = document.getElementById('btn-restore-snapshot');
+      const prevText = btn.textContent;
+      btn.textContent = 'Estado Restaurado';
+      setTimeout(() => { btn.textContent = prevText; }, 1300);
     });
 
     document.getElementById('btn-open-modal').addEventListener('click', () => {
@@ -538,7 +1248,46 @@
       });
     });
 
-    window.addEventListener('resize', updatePillPosition);
+    window.addEventListener('resize', () => {
+      updatePillPosition();
+      const fwCanvas = document.getElementById('fireworks-stage');
+      if (fwCanvas && fireworkRaf) {
+        fwCanvas.width = window.innerWidth;
+        fwCanvas.height = window.innerHeight;
+      }
+    });
+
+    // Inclinación 3D sutil solo en el banner principal (desactivada en táctil / reduced motion)
+    const bannerPreview = document.getElementById('banner-preview');
+    const supportsHoverTilt = window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion;
+    if (bannerPreview && supportsHoverTilt) {
+      bannerPreview.addEventListener('mousemove', (e) => {
+        const rect = bannerPreview.getBoundingClientRect();
+        const xRatio = (e.clientX - rect.left) / rect.width;
+        const yRatio = (e.clientY - rect.top) / rect.height;
+        const tiltX = ((0.5 - yRatio) * 3.6).toFixed(2);
+        const tiltY = ((xRatio - 0.5) * 4.4).toFixed(2);
+        bannerPreview.style.setProperty('--tilt-x', `${tiltX}deg`);
+        bannerPreview.style.setProperty('--tilt-y', `${tiltY}deg`);
+        bannerPreview.style.setProperty('--mx', `${(xRatio * 100).toFixed(1)}%`);
+        bannerPreview.style.setProperty('--my', `${(yRatio * 100).toFixed(1)}%`);
+      });
+      bannerPreview.addEventListener('mouseleave', () => {
+        bannerPreview.style.setProperty('--tilt-x', '0deg');
+        bannerPreview.style.setProperty('--tilt-y', '0deg');
+      });
+    }
+
+    // Spotlight suave en la franja compacta del footer (estático en táctil / reduced motion)
+    const footerCompact = document.getElementById('footer-compact-card');
+    if (footerCompact && supportsHoverTilt) {
+      footerCompact.addEventListener('mousemove', (e) => {
+        const rect = footerCompact.getBoundingClientRect();
+        footerCompact.style.setProperty('--fx', `${((e.clientX - rect.left) / rect.width * 100).toFixed(1)}%`);
+        footerCompact.style.setProperty('--fy', `${((e.clientY - rect.top) / rect.height * 100).toFixed(1)}%`);
+      });
+    }
+
     renderUI();
   </script>
 </body>
