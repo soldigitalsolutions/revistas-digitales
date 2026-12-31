@@ -10,6 +10,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/tsparticles-slim@2/tsparticles.slim.bundle.min.js"></script>
+  <script src="js/supabase-config.js"></script>
   <style>
     :root {
       --bg-base: #14100d;
@@ -398,6 +399,17 @@
       border: 1px solid var(--accent-soft) !important;
     }
 
+    .sol-swal-popup .swal2-close {
+      outline: none !important;
+      box-shadow: none !important;
+      border-radius: 999px;
+    }
+
+    .sol-swal-popup .swal2-close:focus-visible {
+      outline: 2px solid rgba(251, 191, 36, 0.75) !important;
+      outline-offset: 2px;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .sol-logo-wrap {
         animation: none !important;
@@ -467,12 +479,19 @@
       </div>
     </header>
 
-    <!-- Pestañas dinámicas -->
-    <div class="overflow-x-auto pb-1">
-      <div id="theme-pills" class="pill-track" role="tablist" aria-label="Campañas configuradas">
-        <div class="pill-indicator" id="pill-indicator"></div>
+    <!-- Pestañas dinámicas y estado de conexión -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="overflow-x-auto pb-1">
+        <div id="theme-pills" class="pill-track" role="tablist" aria-label="Campañas configuradas">
+          <div class="pill-indicator" id="pill-indicator"></div>
+        </div>
       </div>
+      <span id="db-status-pill" class="text-xs px-3 py-1.5 rounded-full bg-stone-900/60 border border-white/10 text-stone-300 self-start sm:self-auto">
+        Conectando con Supabase…
+      </span>
     </div>
+
+    <div id="db-notice" class="hidden rounded-2xl px-4 py-3 text-xs md:text-sm bg-amber-500/15 border border-amber-400/35 text-amber-100"></div>
 
     <!-- Banner principal -->
     <div class="banner-stage">
@@ -529,7 +548,18 @@
           <input id="inp-accent" type="color" value="#f59e0b" class="h-8 w-10 rounded cursor-pointer bg-transparent border-0" />
           <span id="accent-hex" class="text-xs font-mono text-stone-200">#f59e0b</span>
         </div>
-        <input id="inp-message" type="text" placeholder="Mensaje para usuarios" class="glass-field md:col-span-3 px-3.5 py-2.5 rounded-xl text-sm text-white" />
+        <input id="inp-message" type="text" placeholder="Mensaje para usuarios" class="glass-field md:col-span-2 px-3.5 py-2.5 rounded-xl text-sm text-white" />
+        <select id="sel-modo-modal" class="glass-field px-3.5 py-2.5 rounded-xl text-sm text-white">
+          <option value="solo_aviso" class="bg-stone-900">Modal: Solo Aviso</option>
+          <option value="cierres_pronto" class="bg-stone-900">Modal: Cierres Pronto</option>
+        </select>
+      </div>
+
+      <div id="cierres-editor-wrap" class="hidden space-y-1.5">
+        <label for="inp-catalogos-cierre" class="block text-xs text-stone-300">
+          Catálogos por cerrar (una línea por catálogo: <span class="font-mono text-amber-200">Nombre | Fecha</span>, o separando con <span class="font-mono text-amber-200">-</span>, <span class="font-mono text-amber-200">/</span>, <span class="font-mono text-amber-200">::</span> o tab)
+        </label>
+        <textarea id="inp-catalogos-cierre" rows="3" placeholder="Avon | 15 de enero&#10;Natura - 15 de enero&#10;Yanbal / 18 de enero" class="glass-field w-full px-3.5 py-2.5 rounded-xl text-xs md:text-sm text-white font-mono"></textarea>
       </div>
     </section>
 
@@ -593,7 +623,9 @@
         message: 'Gracias por acompañarnos este ciclo. Ya están disponibles las ediciones de enero.',
         accent: '#f59e0b',
         effect: 'dorado_clasico',
-        published: true
+        published: true,
+        modo_modal: 'solo_aviso',
+        catalogos_cierre: []
       },
       {
         id: 'carnavales_2027',
@@ -602,7 +634,9 @@
         message: 'Color, fragancias y promociones seleccionadas para disfrutar la temporada.',
         accent: '#fb7185',
         effect: 'chispas',
-        published: false
+        published: false,
+        modo_modal: 'solo_aviso',
+        catalogos_cierre: []
       },
       {
         id: 'semana_santa_2027',
@@ -611,9 +645,120 @@
         message: 'Organiza tus pedidos con anticipación para esta temporada.',
         accent: '#34d399',
         effect: 'botanico',
-        published: false
+        published: false,
+        modo_modal: 'cierres_pronto',
+        catalogos_cierre: [
+          { nombre: 'Catálogo Esika', fecha: '10 de abril' },
+          { nombre: 'Catálogo Cyzone', fecha: '10 de abril' }
+        ]
       }
     ];
+
+    const DB_TO_LAB_EFFECT = {
+      destellos: 'dorado_clasico',
+      chispas: 'chispas',
+      botanico: 'botanico',
+      polvo_dorado: 'polvo_dorado',
+      petalos: 'petalos',
+      none: 'none',
+      dorado_clasico: 'dorado_clasico',
+      fuegos_multicolor: 'fuegos_multicolor',
+      happy_new_year: 'happy_new_year'
+    };
+
+    const LAB_TO_DB_EFFECT = {
+      dorado_clasico: 'destellos',
+      fuegos_multicolor: 'chispas',
+      happy_new_year: 'destellos',
+      destellos: 'destellos',
+      chispas: 'chispas',
+      botanico: 'botanico',
+      polvo_dorado: 'polvo_dorado',
+      petalos: 'petalos',
+      none: 'none'
+    };
+
+    function mapDbEffectToLab(val) {
+      return DB_TO_LAB_EFFECT[val] || 'dorado_clasico';
+    }
+
+    function mapLabEffectToDb(val) {
+      return LAB_TO_DB_EFFECT[val] || 'destellos';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function splitCatalogLine(line) {
+      const match = String(line || '').match(/^(.*?)(?:\s*\|\s*|\s*::\s*|\s+-\s+|\s+\/\s+|\t+)(.+)$/);
+      if (match) {
+        return { nombre: match[1].trim(), fecha: match[2].trim() };
+      }
+      return { nombre: String(line || '').trim(), fecha: '' };
+    }
+
+    function normalizeCatalogosCierre(raw) {
+      let arr = raw;
+      if (typeof arr === 'string') {
+        try { arr = JSON.parse(arr); } catch (_) { arr = []; }
+      }
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .map((item) => {
+          if (typeof item === 'string') {
+            return splitCatalogLine(item);
+          }
+          if (!item || typeof item !== 'object') return null;
+          const nombre = (item.nombre || item.catalogo || item.name || item.titulo || '').trim();
+          const fecha = (item.fecha || item.cierre || item.fecha_cierre || item.date || '').trim();
+          return nombre ? { nombre, fecha } : null;
+        })
+        .filter(item => item && item.nombre);
+    }
+
+    function serializeCatalogosToText(list) {
+      return normalizeCatalogosCierre(list)
+        .map(item => (item.fecha ? `${item.nombre} | ${item.fecha}` : item.nombre))
+        .join('\n');
+    }
+
+    function parseCatalogosFromText(text) {
+      return String(text || '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(splitCatalogLine)
+        .filter(item => item.nombre);
+    }
+
+    function setDbNotice(message, isError) {
+      const box = document.getElementById('db-notice');
+      if (!box) return;
+      if (!message) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      box.textContent = message;
+      box.classList.remove('hidden');
+      box.className = isError
+        ? 'rounded-2xl px-4 py-3 text-xs md:text-sm bg-rose-500/15 border border-rose-400/35 text-rose-100'
+        : 'rounded-2xl px-4 py-3 text-xs md:text-sm bg-amber-500/15 border border-amber-400/35 text-amber-100';
+    }
+
+    function setDbStatusPill(text, ok) {
+      const pill = document.getElementById('db-status-pill');
+      if (!pill) return;
+      pill.textContent = text;
+      pill.className = ok
+        ? 'text-xs px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 self-start sm:self-auto'
+        : 'text-xs px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 self-start sm:self-auto';
+    }
 
     const EFFECT_CONFIG = {
       dorado_clasico: { colors: ['#fbbf24', '#fde68a', '#fb923c', '#fffbeb'], speed: 2.6, count: 44, dir: 'top', sides: 4, trail: true },
@@ -671,7 +816,9 @@
         message: current.message,
         accent: current.accent,
         effect: current.effect,
-        published: current.published
+        published: current.published,
+        modo_modal: current.modo_modal || 'solo_aviso',
+        catalogos_cierre: normalizeCatalogosCierre(current.catalogos_cierre)
       };
       try {
         sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(lastSnapshot));
@@ -1068,26 +1215,133 @@
 
       applyAccentLive(current.accent);
       document.getElementById('theme-badge').textContent = `Campaña · ${current.id}`;
-      document.getElementById('status-badge').textContent = current.published ? 'Publicada (Simulación)' : 'Borrador';
+      document.getElementById('status-badge').textContent = current.published ? 'Publicada' : 'Borrador';
       document.getElementById('banner-title').textContent = current.title;
       document.getElementById('banner-message').textContent = current.message;
       document.getElementById('campaign-key-label').textContent = `ID: ${current.id}`;
 
-      const normalizedEffect = current.effect === 'destellos' ? 'dorado_clasico' : current.effect;
+      const normalizedEffect = mapDbEffectToLab(current.effect);
+      const modalMode = current.modo_modal === 'cierres_pronto' ? 'cierres_pronto' : 'solo_aviso';
       document.getElementById('inp-label').value = current.label;
       document.getElementById('inp-title').value = current.title;
       document.getElementById('sel-effect').value = normalizedEffect;
       document.getElementById('inp-accent').value = current.accent;
       document.getElementById('inp-message').value = current.message;
+      document.getElementById('sel-modo-modal').value = modalMode;
+      document.getElementById('inp-catalogos-cierre').value = serializeCatalogosToText(current.catalogos_cierre);
+      document.getElementById('cierres-editor-wrap').classList.toggle('hidden', modalMode !== 'cierres_pronto');
 
       requestAnimationFrame(updatePillPosition);
       updateRestoreButtonState();
       renderParticles(normalizedEffect);
     }
 
+    async function loadCampaignsFromSupabase() {
+      if (!window.SupabaseLab || !window.SupabaseLab.ready) {
+        setDbStatusPill('Modo local (sin Supabase)', false);
+        setDbNotice('No se encontró window.SupabaseLab; trabajando con datos locales.', false);
+        return;
+      }
+
+      try {
+        const client = await window.SupabaseLab.ready;
+        const { data, error } = await client
+          .from('campanas_avisos')
+          .select('id, label, title, message, accent, effect, published, starts_at, ends_at, updated_at, modo_modal, catalogos_cierre')
+          .order('updated_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (Array.isArray(data) && data.length) {
+          campaigns = data.map(row => ({
+            id: row.id,
+            label: row.label || row.id,
+            title: row.title || '',
+            message: row.message || '',
+            accent: row.accent || '#f59e0b',
+            effect: mapDbEffectToLab(row.effect),
+            published: Boolean(row.published),
+            starts_at: row.starts_at || null,
+            ends_at: row.ends_at || null,
+            updated_at: row.updated_at || null,
+            modo_modal: row.modo_modal === 'cierres_pronto' ? 'cierres_pronto' : 'solo_aviso',
+            catalogos_cierre: normalizeCatalogosCierre(row.catalogos_cierre)
+          }));
+          if (!campaigns.some(c => c.id === activeId)) {
+            activeId = campaigns[0].id;
+          }
+          persistCampaigns();
+          renderUI();
+          setDbNotice('', false);
+          setDbStatusPill(`Supabase conectado · ${campaigns.length} campaña(s)`, true);
+        } else {
+          setDbStatusPill('Supabase conectado · 0 filas', true);
+          setDbNotice('La tabla public.campanas_avisos no tiene registros aún; mostrando datos locales de prueba.', false);
+        }
+      } catch (err) {
+        setDbStatusPill('Error de conexión · Modo local', false);
+        setDbNotice(`No se pudo leer public.campanas_avisos (${err?.message || 'error de red o sesión'}). El laboratorio sigue operando en modo local.`, true);
+      }
+    }
+
+    async function upsertCampaignToSupabase(campaign, publishedState) {
+      if (!window.SupabaseLab || !window.SupabaseLab.ready) {
+        setDbNotice('Guardado solo local: window.SupabaseLab no está disponible.', false);
+        return false;
+      }
+
+      try {
+        const client = await window.SupabaseLab.ready;
+        const payload = {
+          id: campaign.id,
+          label: campaign.label,
+          title: campaign.title,
+          message: campaign.message,
+          accent: campaign.accent,
+          effect: mapLabEffectToDb(campaign.effect),
+          published: Boolean(publishedState),
+          modo_modal: campaign.modo_modal === 'cierres_pronto' ? 'cierres_pronto' : 'solo_aviso',
+          catalogos_cierre: normalizeCatalogosCierre(campaign.catalogos_cierre)
+        };
+
+        const { data, error } = await client
+          .from('campanas_avisos')
+          .upsert(payload, { onConflict: 'id' })
+          .select('id, updated_at')
+          .maybeSingle();
+
+        if (error) throw error;
+        if (data?.updated_at) campaign.updated_at = data.updated_at;
+        setDbNotice('', false);
+        setDbStatusPill(`Supabase sincronizado · ${campaign.id}`, true);
+        return true;
+      } catch (err) {
+        setDbStatusPill('Error al guardar en Supabase', false);
+        setDbNotice(`Error al guardar en public.campanas_avisos: ${err?.message || 'verifica sesión/permisos RLS'}. Se conservó el respaldo local.`, true);
+        return false;
+      }
+    }
+
+    function syncEditorToCampaign(current) {
+      current.label = document.getElementById('inp-label').value.trim() || current.label;
+      current.title = document.getElementById('inp-title').value.trim() || current.title;
+      current.effect = document.getElementById('sel-effect').value;
+      current.accent = document.getElementById('inp-accent').value;
+      current.message = document.getElementById('inp-message').value.trim() || current.message;
+      current.modo_modal = document.getElementById('sel-modo-modal').value === 'cierres_pronto' ? 'cierres_pronto' : 'solo_aviso';
+      current.catalogos_cierre = parseCatalogosFromText(document.getElementById('inp-catalogos-cierre').value);
+    }
+
     // Captura snapshot previo y aplica cambios en vivo
-    ['inp-label', 'inp-title', 'inp-message'].forEach((id) => {
+    ['inp-label', 'inp-title', 'inp-message', 'inp-catalogos-cierre'].forEach((id) => {
       document.getElementById(id).addEventListener('focus', saveEffectSnapshot);
+    });
+    document.getElementById('sel-modo-modal').addEventListener('change', (e) => {
+      saveEffectSnapshot();
+      const current = getActive();
+      const mode = e.target.value === 'cierres_pronto' ? 'cierres_pronto' : 'solo_aviso';
+      if (current) current.modo_modal = mode;
+      document.getElementById('cierres-editor-wrap').classList.toggle('hidden', mode !== 'cierres_pronto');
     });
     document.getElementById('inp-accent').addEventListener('pointerdown', saveEffectSnapshot);
     document.getElementById('inp-accent').addEventListener('input', (e) => {
@@ -1160,20 +1414,19 @@
       renderUI();
     });
 
-    document.getElementById('btn-save-draft').addEventListener('click', () => {
+    document.getElementById('btn-save-draft').addEventListener('click', async () => {
       const current = getActive();
       if (!current) return;
-      current.label = document.getElementById('inp-label').value.trim() || current.label;
-      current.title = document.getElementById('inp-title').value.trim() || current.title;
-      current.effect = document.getElementById('sel-effect').value;
-      current.accent = document.getElementById('inp-accent').value;
-      current.message = document.getElementById('inp-message').value.trim() || current.message;
+      syncEditorToCampaign(current);
+      current.published = false;
       persistCampaigns();
 
       const label = document.getElementById('save-label');
-      label.textContent = 'Borrador Guardado';
+      label.textContent = 'Guardando borrador…';
+      const ok = await upsertCampaignToSupabase(current, false);
+      label.textContent = ok ? 'Borrador Guardado en Supabase' : 'Borrador Guardado (Local)';
       renderUI();
-      setTimeout(() => { label.textContent = 'Guardar Campaña en Borrador'; }, 1300);
+      setTimeout(() => { label.textContent = 'Guardar Campaña en Borrador'; }, 1500);
     });
 
     document.getElementById('btn-clear-effects').addEventListener('click', () => {
@@ -1192,6 +1445,8 @@
       target.message = lastSnapshot.message;
       target.accent = lastSnapshot.accent;
       target.effect = lastSnapshot.effect;
+      target.modo_modal = lastSnapshot.modo_modal || 'solo_aviso';
+      target.catalogos_cierre = normalizeCatalogosCierre(lastSnapshot.catalogos_cierre);
       activeId = target.id;
       persistCampaigns();
       renderUI();
@@ -1202,16 +1457,71 @@
       setTimeout(() => { btn.textContent = prevText; }, 1300);
     });
 
+    function buildCierresHtml(message, items) {
+      const msgHtml = message ? `<p class="text-sm text-stone-200 leading-relaxed mb-4">${escapeHtml(message)}</p>` : '';
+      if (!items.length) {
+        return `${msgHtml}<p class="text-xs text-stone-400">Sin catálogos próximos a cerrar configurados.</p>`;
+      }
+
+      const groups = [];
+      const byDate = new Map();
+      items.forEach((item) => {
+        const key = item.fecha || '__sin_fecha__';
+        if (!byDate.has(key)) {
+          const entry = { fecha: item.fecha, nombres: [] };
+          byDate.set(key, entry);
+          groups.push(entry);
+        }
+        byDate.get(key).nombres.push(item.nombre);
+      });
+
+      const listHtml = groups.map((g) => `
+        <div class="rounded-2xl bg-stone-900/70 border border-white/10 px-4 py-2.5 flex items-center justify-between gap-4 text-left">
+          <span class="text-sm font-semibold text-white leading-snug">${g.nombres.map(escapeHtml).join(' · ')}</span>
+          ${g.fecha ? `<span class="text-xs font-medium text-amber-300 shrink-0 text-right">${escapeHtml(g.fecha)}</span>` : ''}
+        </div>
+      `).join('');
+
+      return `${msgHtml}<div class="space-y-2 max-h-60 overflow-y-auto pr-1">${listHtml}</div>`;
+    }
+
     document.getElementById('btn-open-modal').addEventListener('click', () => {
       const current = getActive();
-      Swal.fire({
+      if (!current) return;
+      syncEditorToCampaign(current);
+
+      const modalOptions = {
         title: current.title,
-        text: current.message,
         background: '#1c1612',
         color: '#fef3c7',
-        confirmButtonColor: document.getElementById('inp-accent').value,
-        confirmButtonText: 'Explorar Catálogos',
-        customClass: { popup: 'sol-swal-popup' }
+        showConfirmButton: false,
+        showCancelButton: false,
+        showCloseButton: true,
+        allowOutsideClick: true,
+        returnFocus: false,
+        customClass: { popup: 'sol-swal-popup' },
+        didOpen: (popup) => {
+          const closeBtn = popup.querySelector('.swal2-close');
+          if (closeBtn) closeBtn.blur();
+        },
+        didClose: () => {
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+          }
+        }
+      };
+
+      if (current.modo_modal === 'cierres_pronto') {
+        Swal.fire({
+          ...modalOptions,
+          html: buildCierresHtml(current.message, current.catalogos_cierre)
+        });
+        return;
+      }
+
+      Swal.fire({
+        ...modalOptions,
+        text: current.message
       });
     });
 
@@ -1224,19 +1534,25 @@
     holdBtn.addEventListener('pointerdown', () => {
       holdStart = performance.now();
       clearInterval(holdTimer);
-      holdTimer = setInterval(() => {
+      holdTimer = setInterval(async () => {
         const pct = Math.min(100, ((performance.now() - holdStart) / 1200) * 100);
         holdFill.style.width = `${pct}%`;
         if (pct >= 100) {
           clearInterval(holdTimer);
-          campaigns.forEach(c => { c.published = c.id === activeId; });
-          persistCampaigns();
-          holdLabel.textContent = 'Campaña Marcada Activa';
-          renderUI();
+          const current = getActive();
+          if (current) {
+            syncEditorToCampaign(current);
+            campaigns.forEach(c => { c.published = c.id === activeId; });
+            persistCampaigns();
+            holdLabel.textContent = 'Publicando…';
+            const ok = await upsertCampaignToSupabase(current, true);
+            holdLabel.textContent = ok ? 'Publicada en Supabase' : 'Marcada Activa (Local)';
+            renderUI();
+          }
           setTimeout(() => {
             holdFill.style.width = '0%';
             holdLabel.textContent = 'Mantener para Publicar';
-          }, 1400);
+          }, 1500);
         }
       }, 16);
     });
@@ -1289,6 +1605,7 @@
     }
 
     renderUI();
+    loadCampaignsFromSupabase();
   </script>
 </body>
 </html>
