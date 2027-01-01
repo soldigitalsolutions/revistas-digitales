@@ -728,11 +728,13 @@
             </div>
             <h4 class="text-base font-bold mb-1">Clave de Administrador</h4>
             <p class="text-slate-400 text-[10px] mb-4">Ingresa tu contraseña para configurar el Kiosco.</p>
-            <input type="password" id="adminPasswordInput" class="w-full px-4 py-2.5 mb-4 bg-slate-950 border border-slate-800 rounded-xl text-white text-center text-sm focus:outline-none focus:border-orange-500" placeholder="••••">
-            <div class="flex gap-3 justify-center">
-                <button id="cancelPasswordBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2 px-4 rounded-xl text-xs">Cancelar</button>
-                <button id="submitPasswordBtn" class="bg-orange-500 hover:bg-orange-400 text-white font-semibold py-2 px-4 rounded-xl text-xs">Acceder</button>
-            </div>
+            <form id="adminPasswordForm">
+                <input type="password" id="adminPasswordInput" autocomplete="current-password" class="w-full px-4 py-2.5 mb-4 bg-slate-950 border border-slate-800 rounded-xl text-white text-center text-sm focus:outline-none focus:border-orange-500" placeholder="••••">
+                <div class="flex gap-3 justify-center">
+                    <button id="cancelPasswordBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2 px-4 rounded-xl text-xs">Cancelar</button>
+                    <button id="submitPasswordBtn" type="submit" class="bg-orange-500 hover:bg-orange-400 text-white font-semibold py-2 px-4 rounded-xl text-xs">Acceder</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -1620,7 +1622,8 @@
         });
         cancelPasswordBtn.addEventListener('click', () => { passwordModal.classList.add('opacity-0'); adminPasswordInput.value = ''; setTimeout(() => passwordModal.classList.add('hidden'), 200); });
         
-        submitPasswordBtn.addEventListener('click', () => {
+        document.getElementById('adminPasswordForm').addEventListener('submit', (event) => {
+            event.preventDefault();
             if (adminPasswordInput.value.trim() === (settings.pass || 'Sol2004')) {
                 passwordModal.classList.add('opacity-0');
                 setTimeout(() => passwordModal.classList.add('hidden'), 200);
@@ -1633,7 +1636,6 @@
                 adminPasswordInput.focus();
             }
         });
-        adminPasswordInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') submitPasswordBtn.click(); });
         closeAdminBtn.addEventListener('click', () => { adminPanel.classList.add('opacity-0'); setTimeout(() => adminPanel.classList.add('hidden'), 300); });
 
         window.addEventListener('beforeinstallprompt', (e) => {

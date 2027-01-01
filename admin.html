@@ -11,6 +11,81 @@
     <script src="./js/onesignal-config.js"></script>
     <script src="./js/supabase-config.js"></script>
     <style>
+        body {
+            background:
+                radial-gradient(circle at 12% 8%, rgba(249, 115, 22, 0.12), transparent 28rem),
+                radial-gradient(circle at 88% 18%, rgba(14, 165, 233, 0.08), transparent 30rem),
+                #020617;
+        }
+
+        #supabaseAuthSection,
+        #adminProtectedContent section,
+        #adminCrudSection > div,
+        #adminManageList > div,
+        #confirmModal > div,
+        header {
+            background: linear-gradient(145deg, rgba(15, 23, 42, 0.76), rgba(2, 6, 23, 0.58));
+            border-color: rgba(148, 163, 184, 0.24);
+            box-shadow: 0 18px 48px rgba(2, 6, 23, 0.28);
+            -webkit-backdrop-filter: blur(18px);
+            backdrop-filter: blur(18px);
+        }
+
+        #adminManageList > div {
+            background: rgba(15, 23, 42, 0.68);
+        }
+
+        #adminNotificationsSection .rounded-xl,
+        #adminNotificationsSection .rounded-lg,
+        #adminCrudSection input,
+        #adminCrudSection textarea,
+        #adminNotificationsSection input,
+        #adminNotificationsSection textarea,
+        #adminSettingsSection input,
+        #supabaseAuthSection input {
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+
+        #adminProtectedContent section,
+        #supabaseAuthSection,
+        #adminCrudSection > div {
+            transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+        }
+
+        #adminProtectedContent section:hover,
+        #supabaseAuthSection:hover,
+        #adminCrudSection > div:hover {
+            border-color: rgba(251, 146, 60, 0.28);
+            box-shadow: 0 22px 56px rgba(2, 6, 23, 0.34);
+        }
+
+        button,
+        a.inline-flex {
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease,
+                box-shadow 160ms ease, transform 120ms ease;
+        }
+
+        button:not(:disabled):hover,
+        a.inline-flex:hover {
+            filter: brightness(1.08);
+        }
+
+        button:not(:disabled):active,
+        a.inline-flex:active {
+            transform: translateY(1px) scale(0.985);
+        }
+
+        button:focus-visible,
+        a.inline-flex:focus-visible {
+            outline: 2px solid #fb923c;
+            outline-offset: 3px;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+        }
+
         #adminSettingsSection label,
         #adminNotificationsSection label,
         #adminCrudSection label,
@@ -54,7 +129,7 @@
                 </div>
             </div>
             <div class="relative flex flex-wrap items-center gap-2.5 shrink-0">
-                <a href="./preview-avisos.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-orange-500/35 bg-orange-500/15 text-sm font-medium text-orange-200 hover:bg-orange-500/25 hover:border-orange-400/60 hover:text-white transition">
+                <a href="./preview-avisos.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-orange-500/35 bg-orange-500/15 text-sm font-medium text-orange-200 hover:bg-orange-500/25 hover:border-orange-400/60 hover:text-white transition">
                     <i class="fas fa-bullhorn"></i> Gestionar Avisos y Campañas
                 </a>
                 <a href="./index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-700 bg-slate-950/60 text-sm text-slate-300 hover:text-orange-300 hover:border-orange-500/50 transition">
@@ -63,7 +138,7 @@
             </div>
         </header>
 
-        <section id="supabaseAuthSection" class="bg-slate-900 p-5 rounded-2xl border border-slate-800 mb-6">
+        <section id="supabaseAuthSection" class="p-5 rounded-2xl border border-slate-800 mb-6">
             <div class="flex flex-col lg:flex-row lg:items-end gap-3">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
                     <label class="text-xs text-slate-400">Correo
@@ -82,7 +157,7 @@
         </section>
 
         <div id="adminProtectedContent" hidden>
-        <section id="adminSettingsSection" class="bg-slate-900 p-5 rounded-2xl border border-slate-800 mb-6">
+        <section id="adminSettingsSection" class="p-5 rounded-2xl border border-slate-800 mb-6">
             <h2 class="font-medium text-orange-400 mb-4"><i class="fas fa-wallet mr-2"></i>Datos de contacto y pagos</h2>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <label class="text-xs text-slate-400">Celular WhatsApp
@@ -107,15 +182,15 @@
             </div>
         </section>
 
-        <section id="adminNotificationsSection" class="bg-slate-900 p-5 rounded-2xl border border-slate-800 mb-6">
+        <section id="adminNotificationsSection" class="p-5 rounded-2xl border border-slate-800 mb-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-start gap-3">
+                <div class="flex items-start gap-3 min-w-0">
                     <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
                         <i class="fas fa-bell text-amber-400"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <h2 id="onesignalStatusTitle" class="font-medium text-amber-400">Notificaciones manuales (pendiente de App ID)</h2>
-                        <p id="onesignalStatusDetail" class="text-xs text-slate-400 mt-1">Configuración de avisos disponible para envío desde el panel.</p>
+                        <p id="onesignalStatusDetail" class="text-xs text-slate-400 mt-1">Vista previa local disponible; el envío requiere Supabase Edge Function.</p>
                     </div>
                 </div>
                 <span id="onesignalStatusBadge" class="inline-flex self-start items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] uppercase tracking-wider font-bold text-amber-300">
@@ -160,18 +235,19 @@
                         <input id="onesignalPayloadUrl" type="url" value="https://soldigitalsolutions.github.io/revistas-digitales/" placeholder="https://..." disabled class="onesignal-payload-field mt-1 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white disabled:opacity-50">
                     </label>
                     <button id="onesignalPreview" type="button" disabled class="px-4 py-2 rounded-xl bg-slate-800 text-slate-400 font-bold text-xs disabled:opacity-50">Vista previa de payload</button>
-                    <button id="onesignalSend" type="button" disabled class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs">Enviar aviso general</button>
-                    <p id="onesignalSendStatus" class="text-xs text-slate-300"></p>
+                    <button id="onesignalSend" type="button" disabled class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs">Enviar mediante Edge Function</button>
+                    <p id="onesignalSendStatus" class="text-xs text-slate-300">Vista previa: no envía. Envío real: requiere sesión Supabase y Edge Function `send-push` desplegada.</p>
+                    <p class="text-[11px] leading-relaxed text-slate-400">La REST API Key nunca debe quedar en el cliente. El servidor debe tener configurados `ONESIGNAL_APP_ID` y `ONESIGNAL_REST_API_KEY`.</p>
                 </div>
                 <div>
-                    <p class="text-xs text-slate-400 mb-2">Vista previa (sin envío)</p>
+                    <p class="text-xs text-slate-400 mb-2">Vista previa local (sin envío)</p>
                     <pre id="onesignalPayloadPreview" class="min-h-40 whitespace-pre-wrap break-all rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-300">Configura un App ID válido para habilitar la vista previa.</pre>
                 </div>
             </div>
         </section>
 
         <section id="adminCrudSection" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800">
+            <div class="p-5 rounded-2xl border border-slate-800">
                 <h2 class="font-medium text-emerald-400 mb-4">Nueva revista</h2>
                 <form id="addMagazineForm" class="space-y-4">
                     <label class="block text-xs text-slate-300">Nombre
@@ -190,7 +266,7 @@
                 </form>
             </div>
 
-            <div class="lg:col-span-2 bg-slate-900 p-5 rounded-2xl border border-slate-800">
+            <div class="lg:col-span-2 p-5 rounded-2xl border border-slate-800">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <h2 class="font-medium text-orange-400">Catálogos</h2>
                     <div class="flex gap-2">
@@ -497,8 +573,15 @@
             const preview = document.getElementById('onesignalPayloadPreview');
             const status = window.OneSignalConfig ? window.OneSignalConfig.getStatus() : { configured: false, appId: '' };
             const payload = {
-                headings: { en: document.getElementById('onesignalPayloadTitle').value || '' },
-                contents: { en: document.getElementById('onesignalPayloadMessage').value || '' }
+                included_segments: ['Subscribed Users'],
+                headings: {
+                    en: document.getElementById('onesignalPayloadTitle').value || '',
+                    es: document.getElementById('onesignalPayloadTitle').value || ''
+                },
+                contents: {
+                    en: document.getElementById('onesignalPayloadMessage').value || '',
+                    es: document.getElementById('onesignalPayloadMessage').value || ''
+                }
             };
             const campaignUrl = document.getElementById('onesignalPayloadUrl').value.trim();
             if (campaignUrl) payload.url = campaignUrl;
@@ -516,9 +599,11 @@
             document.getElementById('onesignalAppId').value = status.appId || '';
 
             const badge = document.getElementById('onesignalStatusBadge');
-            badge.innerHTML = status.configured
-                ? '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> App ID configurado'
-                : '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Pendiente de App ID';
+            badge.innerHTML = status.available
+                ? '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> SDK v16 cargado'
+                : status.configured
+                    ? '<span class="w-2 h-2 rounded-full bg-amber-400"></span> SDK v16 no cargado'
+                    : '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Pendiente de App ID';
 
             document.querySelectorAll('.onesignal-payload-field').forEach((field) => {
                 field.disabled = !status.configured;

@@ -92,10 +92,16 @@
     function isAvailable() {
         if (!isConfigured()) return false;
         const sdk = global.OneSignal;
-        return Boolean(sdk) && (
+        const hasV16Api = Boolean(sdk) && (
             typeof sdk.init === 'function' ||
-            (typeof sdk.User === 'object' && typeof sdk.Slidedown === 'object')
+            (
+                sdk.User &&
+                typeof sdk.User === 'object' &&
+                sdk.Notifications &&
+                typeof sdk.Notifications === 'object'
+            )
         );
+        return hasV16Api;
     }
 
     function getStatus() {
@@ -115,8 +121,8 @@
             appId: config.appId,
             label: 'Notificaciones manuales',
             detail: isAvailable()
-                ? 'Configuración disponible.'
-                : 'App ID configurado; SDK de OneSignal no disponible todavía.'
+                ? 'SDK v16 de OneSignal cargado y App ID configurado.'
+                : 'App ID configurado; SDK v16 de OneSignal no disponible todavía.'
         };
     }
 
