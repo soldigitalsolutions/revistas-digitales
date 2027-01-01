@@ -382,7 +382,9 @@
       position: relative;
       overflow: hidden;
       user-select: none;
+      -webkit-user-select: none;
       touch-action: none;
+      -webkit-touch-callout: none;
     }
 
     .hold-fill {
@@ -586,6 +588,10 @@
           <div class="hold-fill" id="hold-fill"></div>
           <span class="relative z-10" id="hold-label">Mantener para Publicar</span>
         </button>
+        <button id="btn-confirm-publish" type="button" class="btn-draft w-full py-2.5 px-4 rounded-full font-semibold text-sm">
+          Publicar ahora (confirmación accesible)
+        </button>
+        <p id="publish-status" class="text-xs text-stone-300 min-h-5" role="status" aria-live="polite"></p>
       </div>
     </section>
 
@@ -1312,7 +1318,8 @@
 
     async function upsertCampaignToSupabase(campaign, publishedState) {
       if (!window.SupabaseLab || !window.SupabaseLab.ready) {
-        setDbNotice('Guardado solo local: window.SupabaseLab no está disponible.', false);
+        window.__campanasAvisosLastError = 'window.SupabaseLab no está disponible.';
+        setDbNotice(`Guardado solo local: ${window.__campanasAvisosLastError}`, false);
         return false;
       }
 
@@ -1344,8 +1351,9 @@
         setDbStatusPill(`Supabase sincronizado · ${campaign.id}`, true);
         return true;
       } catch (err) {
+        window.__campanasAvisosLastError = err?.message || 'verifica sesión/permisos RLS';
         setDbStatusPill('Error al guardar en Supabase', false);
-        setDbNotice(`Error al guardar en public.campanas_avisos: ${err?.message || 'verifica sesión/permisos RLS'}. Se conservó el respaldo local.`, true);
+        setDbNotice(`Error al guardar en public.campanas_avisos: ${window.__campanasAvisosLastError}. Se conservó el respaldo local.`, true);
         return false;
       }
     }
@@ -1571,40 +1579,99 @@
     const holdBtn = document.getElementById('btn-hold-publish');
     const holdFill = document.getElementById('hold-fill');
     const holdLabel = document.getElementById('hold-label');
+    const publishStatus = document.getElementById('publish-status');
+    const confirmPublishBtn = document.getElementById('btn-confirm-publish');
     let holdTimer = null;
     let holdStart = 0;
+    let holdPointerId = null;
+    let holdPublishing = false;
 
-    holdBtn.addEventListener('pointerdown', () => {
+    function setPublishStatus(message) {
+      publishStatus.textContent = message;
+      holdLabel.textContent = message;
+    }
+
+    async function publishActiveCampaign() {
+      const current = getActive();
+      if (!current || holdPublishing) return;
+
+      holdPublishing = true;
+      syncEditorToCampaign(current);
+      campaigns.forEach(c => { c.published = c.id === activeId; });
+      persistCampaigns();
+      setPublishStatus('Publicando...');
+
+      const ok = await upsertCampaignToSupabase(current, true);
+      setPublishStatus(ok
+        ? 'Publicado en Supabase'
+        : `Error al publicar en public.campanas_avisos: ${window.__campanasAvisosLastError || 'error desconocido'}`);
+      renderUI();
+      holdPublishing = false;
+
+      setTimeout(() => {
+        holdFill.style.width = '0%';
+        holdLabel.textContent = 'Mantener para Publicar';
+      }, ok ? 2500 : 5000);
+    }
+
+    holdBtn.addEventListener('pointerdown', (e) => {
+      if (holdPublishing || (e.pointerType !== 'touch' && e.button !== 0)) return;
+      e.preventDefault();
+      holdPointerId = e.pointerId;
+      holdBtn.setPointerCapture?.(e.pointerId);
       holdStart = performance.now();
       clearInterval(holdTimer);
-      holdTimer = setInterval(async () => {
+      holdFill.style.width = '0%';
+      holdTimer = setInterval(() => {
         const pct = Math.min(100, ((performance.now() - holdStart) / 1200) * 100);
         holdFill.style.width = `${pct}%`;
         if (pct >= 100) {
           clearInterval(holdTimer);
-          const current = getActive();
-          if (current) {
-            syncEditorToCampaign(current);
-            campaigns.forEach(c => { c.published = c.id === activeId; });
-            persistCampaigns();
-            holdLabel.textContent = 'Publicando…';
-            const ok = await upsertCampaignToSupabase(current, true);
-            holdLabel.textContent = ok ? 'Publicada en Supabase' : 'Marcada Activa (Local)';
-            renderUI();
-          }
-          setTimeout(() => {
-            holdFill.style.width = '0%';
-            holdLabel.textContent = 'Mantener para Publicar';
-          }, 1500);
+          holdTimer = null;
+          holdPointerId = null;
+          holdBtn.releasePointerCapture?.(e.pointerId);
+          publishActiveCampaign();
         }
       }, 16);
     });
 
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => {
-      holdBtn.addEventListener(ev, () => {
-        clearInterval(holdTimer);
-        if (holdFill.style.width !== '100%') holdFill.style.width = '0%';
+    holdBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      if (holdPointerId !== e.pointerId) return;
+      clearInterval(holdTimer);
+      holdTimer = null;
+      holdPointerId = null;
+      holdFill.style.width = '0%';
+      holdLabel.textContent = 'Mantener para Publicar';
+    });
+
+    holdBtn.addEventListener('pointercancel', (e) => {
+      e.preventDefault();
+      if (holdPointerId !== e.pointerId) return;
+      clearInterval(holdTimer);
+      holdTimer = null;
+      holdPointerId = null;
+      holdFill.style.width = '0%';
+      holdLabel.textContent = 'Mantener para Publicar';
+    });
+
+    holdBtn.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+    });
+
+    confirmPublishBtn.addEventListener('click', async () => {
+      const confirmed = await Swal.fire({
+        title: '¿Publicar campaña?',
+        text: 'La campaña activa quedará publicada en Supabase.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, publicar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: getActive()?.accent || '#e11d48',
+        background: '#1c1612',
+        color: '#fef3c7'
       });
+      if (confirmed.isConfirmed) publishActiveCampaign();
     });
 
     window.addEventListener('resize', () => {
