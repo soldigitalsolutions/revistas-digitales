@@ -1359,15 +1359,16 @@
     }
 
     function syncEditorToCampaign(current) {
-      current.label = document.getElementById('inp-label').value.trim() || current.label;
-      current.title = document.getElementById('inp-title').value.trim() || current.title;
-      current.effect = document.getElementById('sel-effect').value;
-      current.effect_duration_mode = document.getElementByById('sel-effect-duration-mode').value === 'timed' ? 'timed' : 'loop';
-      current.effect_duration_seconds = normalizeEffectDuration(document.getElementById('inp-effect-duration').value);
-      current.accent = document.getElementById('inp-accent').value;
-      current.message = document.getElementById('inp-message').value.trim() || current.message;
-      current.modo_modal = document.getElementById('sel-modo-modal').value === 'cierres_pronto' ? 'cierres_pronto' : 'solo_aviso';
-      current.catalogos_cierre = parseCatalogosFromText(document.getElementById('inp-catalogos-cierre').value);
+      const pageDocument = window.document;
+      current.label = pageDocument.getElementById('inp-label').value.trim() || current.label;
+      current.title = pageDocument.getElementById('inp-title').value.trim() || current.title;
+      current.effect = pageDocument.getElementById('sel-effect').value;
+      current.effect_duration_mode = pageDocument.getElementById('sel-effect-duration-mode').value === 'timed' ? 'timed' : 'loop';
+      current.effect_duration_seconds = normalizeEffectDuration(pageDocument.getElementById('inp-effect-duration').value);
+      current.accent = pageDocument.getElementById('inp-accent').value;
+      current.message = pageDocument.getElementById('inp-message').value.trim() || current.message;
+      current.modo_modal = pageDocument.getElementById('sel-modo-modal').value === 'cierres_pronto' ? 'cierres_pronto' : 'solo_aviso';
+      current.catalogos_cierre = parseCatalogosFromText(pageDocument.getElementById('inp-catalogos-cierre').value);
     }
 
     // Captura snapshot previo y aplica cambios en vivo
