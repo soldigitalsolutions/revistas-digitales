@@ -541,6 +541,14 @@
           <option value="botanico" class="bg-stone-900">Acentos Botánicos (Verdes/Cactus)</option>
           <option value="none" class="bg-stone-900">Sin Partículas</option>
         </select>
+        <select id="sel-effect-duration-mode" class="glass-field px-3.5 py-2.5 rounded-xl text-sm text-white">
+          <option value="loop" class="bg-stone-900">Bucle continuo</option>
+          <option value="timed" class="bg-stone-900">Temporizador</option>
+        </select>
+        <label class="glass-field flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm text-stone-200">
+          <span class="whitespace-nowrap">Duración (s)</span>
+          <input id="inp-effect-duration" type="number" min="1" max="60" value="15" class="w-full min-w-0 bg-transparent outline-none text-right text-white" />
+        </label>
       </div>
 
       <div class="grid md:grid-cols-4 gap-3 items-center">
@@ -623,6 +631,8 @@
         message: 'Gracias por acompañarnos este ciclo. Ya están disponibles las ediciones de enero.',
         accent: '#f59e0b',
         effect: 'dorado_clasico',
+        effect_duration_mode: 'loop',
+        effect_duration_seconds: 15,
         published: true,
         modo_modal: 'solo_aviso',
         catalogos_cierre: []
@@ -634,6 +644,8 @@
         message: 'Color, fragancias y promociones seleccionadas para disfrutar la temporada.',
         accent: '#fb7185',
         effect: 'chispas',
+        effect_duration_mode: 'loop',
+        effect_duration_seconds: 15,
         published: false,
         modo_modal: 'solo_aviso',
         catalogos_cierre: []
@@ -645,6 +657,8 @@
         message: 'Organiza tus pedidos con anticipación para esta temporada.',
         accent: '#34d399',
         effect: 'botanico',
+        effect_duration_mode: 'loop',
+        effect_duration_seconds: 15,
         published: false,
         modo_modal: 'cierres_pronto',
         catalogos_cierre: [
@@ -684,6 +698,12 @@
 
     function mapLabEffectToDb(val) {
       return LAB_TO_DB_EFFECT[val] || 'destellos';
+    }
+
+    function normalizeEffectDuration(value) {
+      const seconds = Number(value);
+      if (!Number.isFinite(seconds)) return 15;
+      return Math.max(1, Math.min(60, Math.round(seconds)));
     }
 
     function escapeHtml(str) {
@@ -816,6 +836,8 @@
         message: current.message,
         accent: current.accent,
         effect: current.effect,
+        effect_duration_mode: current.effect_duration_mode === 'timed' ? 'timed' : 'loop',
+        effect_duration_seconds: normalizeEffectDuration(current.effect_duration_seconds),
         published: current.published,
         modo_modal: current.modo_modal || 'solo_aviso',
         catalogos_cierre: normalizeCatalogosCierre(current.catalogos_cierre)
@@ -1225,6 +1247,8 @@
       document.getElementById('inp-label').value = current.label;
       document.getElementById('inp-title').value = current.title;
       document.getElementById('sel-effect').value = normalizedEffect;
+      document.getElementById('sel-effect-duration-mode').value = current.effect_duration_mode === 'timed' ? 'timed' : 'loop';
+      document.getElementById('inp-effect-duration').value = String(normalizeEffectDuration(current.effect_duration_seconds));
       document.getElementById('inp-accent').value = current.accent;
       document.getElementById('inp-message').value = current.message;
       document.getElementById('sel-modo-modal').value = modalMode;
@@ -1247,7 +1271,7 @@
         const client = await window.SupabaseLab.ready;
         const { data, error } = await client
           .from('campanas_avisos')
-          .select('id, label, title, message, accent, effect, published, starts_at, ends_at, updated_at, modo_modal, catalogos_cierre')
+          .select('id, label, title, message, accent, effect, effect_duration_mode, effect_duration_seconds, published, starts_at, ends_at, updated_at, modo_modal, catalogos_cierre')
           .order('updated_at', { ascending: false });
 
         if (error) throw error;
@@ -1260,6 +1284,8 @@
             message: row.message || '',
             accent: row.accent || '#f59e0b',
             effect: mapDbEffectToLab(row.effect),
+            effect_duration_mode: row.effect_duration_mode === 'timed' ? 'timed' : 'loop',
+            effect_duration_seconds: normalizeEffectDuration(row.effect_duration_seconds),
             published: Boolean(row.published),
             starts_at: row.starts_at || null,
             ends_at: row.ends_at || null,
@@ -1299,6 +1325,8 @@
           message: campaign.message,
           accent: campaign.accent,
           effect: mapLabEffectToDb(campaign.effect),
+          effect_duration_mode: campaign.effect_duration_mode === 'timed' ? 'timed' : 'loop',
+          effect_duration_seconds: normalizeEffectDuration(campaign.effect_duration_seconds),
           published: Boolean(publishedState),
           modo_modal: campaign.modo_modal === 'cierres_pronto' ? 'cierres_pronto' : 'solo_aviso',
           catalogos_cierre: normalizeCatalogosCierre(campaign.catalogos_cierre)
@@ -1326,6 +1354,8 @@
       current.label = document.getElementById('inp-label').value.trim() || current.label;
       current.title = document.getElementById('inp-title').value.trim() || current.title;
       current.effect = document.getElementById('sel-effect').value;
+      current.effect_duration_mode = document.getElementByById('sel-effect-duration-mode').value === 'timed' ? 'timed' : 'loop';
+      current.effect_duration_seconds = normalizeEffectDuration(document.getElementById('inp-effect-duration').value);
       current.accent = document.getElementById('inp-accent').value;
       current.message = document.getElementById('inp-message').value.trim() || current.message;
       current.modo_modal = document.getElementById('sel-modo-modal').value === 'cierres_pronto' ? 'cierres_pronto' : 'solo_aviso';
@@ -1353,6 +1383,17 @@
       const current = getActive();
       if (current) current.effect = e.target.value;
       renderParticles(e.target.value);
+    });
+    document.getElementById('sel-effect-duration-mode').addEventListener('change', (e) => {
+      saveEffectSnapshot();
+      const current = getActive();
+      if (current) current.effect_duration_mode = e.target.value === 'timed' ? 'timed' : 'loop';
+    });
+    document.getElementById('inp-effect-duration').addEventListener('change', (e) => {
+      saveEffectSnapshot();
+      const current = getActive();
+      if (current) current.effect_duration_seconds = normalizeEffectDuration(e.target.value);
+      e.target.value = String(current?.effect_duration_seconds || 15);
     });
 
     document.getElementById('btn-new-campaign').addEventListener('click', async () => {
@@ -1445,6 +1486,8 @@
       target.message = lastSnapshot.message;
       target.accent = lastSnapshot.accent;
       target.effect = lastSnapshot.effect;
+      target.effect_duration_mode = lastSnapshot.effect_duration_mode === 'timed' ? 'timed' : 'loop';
+      target.effect_duration_seconds = normalizeEffectDuration(lastSnapshot.effect_duration_seconds);
       target.modo_modal = lastSnapshot.modo_modal || 'solo_aviso';
       target.catalogos_cierre = normalizeCatalogosCierre(lastSnapshot.catalogos_cierre);
       activeId = target.id;

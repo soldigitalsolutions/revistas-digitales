@@ -1774,10 +1774,18 @@
 
         let stopActiveCampaignEffect = () => {};
 
-        function applyCampaignNoticeEffect(effectValue) {
+        function normalizeCampaignEffectDuration(value) {
+            const seconds = Number(value);
+            if (!Number.isFinite(seconds)) return 15;
+            return Math.max(1, Math.min(60, Math.round(seconds)));
+        }
+
+        function applyCampaignNoticeEffect(effectValue, durationModeValue, durationSecondsValue) {
             stopActiveCampaignEffect();
 
             const effect = typeof effectValue === 'string' ? effectValue.trim().toLowerCase() : '';
+            const durationMode = durationModeValue === 'timed' ? 'timed' : 'loop';
+            const durationSeconds = normalizeCampaignEffectDuration(durationSecondsValue);
             const supportedEffects = new Set([
                 'dorado_clasico', 'destellos', 'fuegos_multicolor', 'happy_new_year',
                 'chispas', 'polvo_dorado', 'petalos', 'botanico'
@@ -1820,6 +1828,9 @@
             let width = 0;
             let height = 0;
             let lastFrame = performance.now();
+            let durationTimer = 0;
+            let durationRemainingMs = durationMode === 'timed' ? durationSeconds * 1000 : 0;
+            let durationStartedAt = performance.now();
 
             const maxParticles = () => window.innerWidth < 768 ? 140 : 240;
 
@@ -1958,7 +1969,16 @@
             const handleVisibility = () => {
                 paused = document.hidden;
                 lastFrame = performance.now();
-                if (!paused) nextSalvoAt = performance.now();
+                if (paused) {
+                    if (durationTimer) clearTimeout(durationTimer);
+                    durationRemainingMs = Math.max(0, durationRemainingMs - (performance.now() - durationStartedAt));
+                } else {
+                    durationStartedAt = performance.now();
+                    if (durationMode === 'timed') {
+                        durationTimer = setTimeout(cleanup, durationRemainingMs);
+                    }
+                    nextSalvoAt = performance.now();
+                }
             };
             const handleReducedMotion = (event) => {
                 if (event.matches) cleanup();
@@ -1969,6 +1989,7 @@
                 cancelAnimationFrame(animationFrame);
                 salvoTimers.forEach((timer) => clearTimeout(timer));
                 salvoTimers.length = 0;
+                if (durationTimer) clearTimeout(durationTimer);
                 window.removeEventListener('resize', resize);
                 document.removeEventListener('visibilitychange', handleVisibility);
                 mediaQuery.removeEventListener?.('change', handleReducedMotion);
@@ -1982,6 +2003,9 @@
             document.addEventListener('visibilitychange', handleVisibility);
             mediaQuery.addEventListener?.('change', handleReducedMotion);
             launchRocket();
+            if (durationMode === 'timed') {
+                durationTimer = setTimeout(cleanup, durationRemainingMs);
+            }
             animationFrame = requestAnimationFrame(draw);
             stopActiveCampaignEffect = cleanup;
             return cleanup;
@@ -1996,7 +2020,7 @@
 
                 const { data, error } = await supabase
                     .from('campanas_avisos')
-                    .select('id, label, title, message, accent, effect, modo_modal, catalogos_cierre')
+                    .select('id, label, title, message, accent, effect, effect_duration_mode, effect_duration_seconds, modo_modal, catalogos_cierre')
                     .eq('published', true)
                     .limit(1)
                     .maybeSingle();
@@ -2046,7 +2070,7 @@
                 `;
 
                 document.body.appendChild(panel);
-                const stopCampaignEffect = applyCampaignNoticeEffect(data.effect);
+                applyCampaignNoticeEffect(data.effect, data.effect_duration_mode, data.effect_duration_seconds);
 
                 const closeBtn = panel.querySelector('.sol-notice-close');
                 const closeNotice = () => {
@@ -2056,7 +2080,6 @@
                     if (document.activeElement && panel.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
                         document.activeElement.blur();
                     }
-                    stopCampaignEffect();
                     panel.classList.add('is-closing');
                     setTimeout(() => panel.remove(), 210);
                 };
