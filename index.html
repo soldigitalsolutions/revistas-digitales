@@ -358,9 +358,9 @@
         #solCampaignEffectCanvas {
             position: fixed;
             inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 84;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
             pointer-events: none;
         }
 
@@ -1772,18 +1772,20 @@
             return `<div class="mt-2.5 mx-auto max-w-[320px] space-y-1 max-h-40 overflow-y-auto pr-0.5">${listHtml}</div>`;
         }
 
-        function applyCampaignNoticeEffect(effectValue) {
-            const effect = typeof effectValue === 'string' ? effectValue.trim().toLowerCase() : '';
-            if (!effect || effect === 'none' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return () => {};
+        let stopActiveCampaignEffect = () => {};
 
+        function applyCampaignNoticeEffect(effectValue) {
+            stopActiveCampaignEffect();
+
+            const effect = typeof effectValue === 'string' ? effectValue.trim().toLowerCase() : '';
             const supportedEffects = new Set([
                 'dorado_clasico', 'destellos', 'fuegos_multicolor', 'happy_new_year',
                 'chispas', 'polvo_dorado', 'petalos', 'botanico'
             ]);
-            if (!supportedEffects.has(effect)) return () => {};
-
-            const existingCanvas = document.getElementById('solCampaignEffectCanvas');
-            if (existingCanvas) existingCanvas.remove();
+            const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            if (!effect || effect === 'none' || reducedMotion || !supportedEffects.has(effect)) {
+                return () => {};
+            }
 
             const canvas = document.createElement('canvas');
             canvas.id = 'solCampaignEffectCanvas';
@@ -1796,29 +1798,30 @@
                 return () => {};
             }
 
-            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-            if (reduceMotion) {
-                canvas.remove();
-                return () => {};
-            }
-
             const palettes = {
-                fuegos_multicolor: ['#fb7185', '#60a5fa', '#fde047', '#c084fc', '#34d399'],
-                happy_new_year: ['#facc15', '#fb7185', '#60a5fa', '#f8fafc'],
-                botanico: ['#34d399', '#86efac', '#fbbf24'],
-                petalos: ['#fda4af', '#fecdd3', '#fbbf24'],
-                chispas: ['#fbbf24', '#fb923c', '#fef3c7'],
-                polvo_dorado: ['#f59e0b', '#fde68a', '#fef3c7'],
-                dorado_clasico: ['#f59e0b', '#fde68a', '#fff7ed'],
-                destellos: ['#f59e0b', '#fde68a', '#fff7ed']
+                fuegos_multicolor: ['#b91c1c', '#1d4ed8', '#a16207', '#7e22ce', '#047857'],
+                happy_new_year: ['#a16207', '#be123c', '#1d4ed8', '#334155'],
+                botanico: ['#047857', '#15803d', '#a16207'],
+                petalos: ['#be123c', '#db2777', '#a16207'],
+                chispas: ['#a16207', '#c2410c', '#7c2d12'],
+                polvo_dorado: ['#a16207', '#ca8a04', '#92400e'],
+                dorado_clasico: ['#a16207', '#ca8a04', '#92400e'],
+                destellos: ['#a16207', '#ca8a04', '#92400e']
             };
             const colors = palettes[effect] || palettes.dorado_clasico;
+            const rockets = [];
             const particles = [];
+            const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const salvoTimers = [];
             let animationFrame = 0;
+            let nextSalvoAt = performance.now();
+            let paused = document.hidden;
             let finished = false;
             let width = 0;
             let height = 0;
-            let startTime = performance.now();
+            let lastFrame = performance.now();
+
+            const maxParticles = () => window.innerWidth < 768 ? 140 : 240;
 
             const resize = () => {
                 const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -1826,79 +1829,161 @@
                 height = window.innerHeight;
                 canvas.width = Math.floor(width * pixelRatio);
                 canvas.height = Math.floor(height * pixelRatio);
-                canvas.style.width = `${width}px`;
-                canvas.style.height = `${height}px`;
+                canvas.style.width = '100vw';
+                canvas.style.height = '100vh';
                 context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+                rockets.length = 0;
+                particles.length = 0;
+                nextSalvoAt = performance.now();
             };
 
-            const burst = (originX, originY, count) => {
-                for (let i = 0; i < count; i += 1) {
-                    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.18;
-                    const speed = 0.8 + Math.random() * (effect === 'fuegos_multicolor' ? 2.8 : 1.6);
+            const spawnBurst = (x, y, count) => {
+                const available = maxParticles() - particles.length;
+                const particleCount = Math.min(count, available);
+                for (let i = 0; i < particleCount; i += 1) {
+                    const angle = (Math.PI * 2 * i) / particleCount + Math.random() * 0.16;
+                    const speed = 1.2 + Math.random() * (effect === 'fuegos_multicolor' ? 3.2 : 2);
                     particles.push({
-                        x: originX,
-                        y: originY,
+                        x,
+                        y,
                         vx: Math.cos(angle) * speed,
                         vy: Math.sin(angle) * speed,
-                        life: 0,
-                        ttl: 38 + Math.random() * 34,
-                        size: 1 + Math.random() * 2.2,
-                        color: colors[Math.floor(Math.random() * colors.length)]
+                        alpha: 0.82 + Math.random() * 0.18,
+                        decay: 0.009 + Math.random() * 0.008,
+                        size: 1.4 + Math.random() * 2.2,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        trail: [{ x, y }]
                     });
                 }
             };
 
-            const cleanup = () => {
-                finished = true;
-                cancelAnimationFrame(animationFrame);
-                window.removeEventListener('resize', resize);
-                canvas.remove();
+            const launchRocket = () => {
+                if (finished || paused || particles.length >= maxParticles() * 0.92) return;
+                const startX = width * (0.12 + Math.random() * 0.76);
+                const targetX = width * (0.12 + Math.random() * 0.76);
+                const targetY = height * (0.11 + Math.random() * 0.28);
+                const dx = targetX - startX;
+                const dy = targetY - (height + 12);
+                const distance = Math.hypot(dx, dy) || 1;
+                const speed = 7 + Math.random() * 3;
+                rockets.push({
+                    x: startX,
+                    y: height + 12,
+                    vx: (dx / distance) * speed,
+                    vy: (dy / distance) * speed,
+                    targetY,
+                    trail: [{ x: startX, y: height + 12 }],
+                    color: colors[Math.floor(Math.random() * colors.length)]
+                });
             };
 
             const draw = (now) => {
                 if (finished) return;
-                const elapsed = now - startTime;
-                context.clearRect(0, 0, width, height);
+                animationFrame = requestAnimationFrame(draw);
+                if (paused || document.hidden) return;
 
-                if (elapsed < 900 && elapsed > 160 && particles.length < 110) {
-                    const originX = width * (0.18 + Math.random() * 0.64);
-                    const originY = height * (0.08 + Math.random() * 0.24);
-                    burst(originX, originY, effect === 'fuegos_multicolor' ? 18 : 10);
+                const deltaScale = Math.min(2, Math.max(0.5, (now - lastFrame) / 16.67));
+                lastFrame = now;
+                context.clearRect(0, 0, width, height);
+                context.globalCompositeOperation = 'lighter';
+
+                if (now >= nextSalvoAt) {
+                    const salvoCount = effect === 'fuegos_multicolor' ? 3 : 2;
+                    for (let i = 0; i < salvoCount; i += 1) {
+                        salvoTimers.push(setTimeout(() => {
+                            if (!finished) launchRocket();
+                        }, i * 180));
+                    }
+                    nextSalvoAt = now + 1150 + Math.random() * 650;
+                }
+
+                for (let i = rockets.length - 1; i >= 0; i -= 1) {
+                    const rocket = rockets[i];
+                    rocket.trail.push({ x: rocket.x, y: rocket.y });
+                    if (rocket.trail.length > 8) rocket.trail.shift();
+                    rocket.x += rocket.vx * deltaScale;
+                    rocket.y += rocket.vy * deltaScale;
+
+                    context.beginPath();
+                    context.moveTo(rocket.trail[0].x, rocket.trail[0].y);
+                    for (let t = 1; t < rocket.trail.length; t += 1) {
+                        context.lineTo(rocket.trail[t].x, rocket.trail[t].y);
+                    }
+                    context.strokeStyle = rocket.color;
+                    context.lineWidth = 2.2;
+                    context.globalAlpha = 0.72;
+                    context.stroke();
+
+                    if (rocket.y <= rocket.targetY) {
+                        spawnBurst(rocket.x, rocket.y, effect === 'fuegos_multicolor' ? 46 : 28);
+                        rockets.splice(i, 1);
+                    }
                 }
 
                 for (let i = particles.length - 1; i >= 0; i -= 1) {
                     const particle = particles[i];
-                    particle.life += 1;
-                    particle.x += particle.vx;
-                    particle.y += particle.vy;
-                    particle.vy += 0.018;
-                    particle.vx *= 0.992;
-                    const opacity = Math.max(0, 1 - particle.life / particle.ttl);
-                    context.globalAlpha = opacity;
-                    context.fillStyle = particle.color;
+                    particle.trail.push({ x: particle.x, y: particle.y });
+                    if (particle.trail.length > 5) particle.trail.shift();
+                    particle.x += particle.vx * deltaScale;
+                    particle.y += particle.vy * deltaScale;
+                    particle.vy += 0.035 * deltaScale;
+                    particle.vx *= Math.pow(0.985, deltaScale);
+                    particle.alpha -= particle.decay * deltaScale;
+
+                    if (particle.alpha <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+
+                    context.beginPath();
+                    context.moveTo(particle.trail[0].x, particle.trail[0].y);
+                    for (let t = 1; t < particle.trail.length; t += 1) {
+                        context.lineTo(particle.trail[t].x, particle.trail[t].y);
+                    }
+                    context.strokeStyle = particle.color;
+                    context.lineWidth = particle.size * 0.72;
+                    context.globalAlpha = particle.alpha * 0.52;
+                    context.stroke();
                     context.beginPath();
                     context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                    context.fillStyle = particle.color;
+                    context.globalAlpha = particle.alpha;
                     context.fill();
-                    if (particle.life >= particle.ttl) particles.splice(i, 1);
                 }
-                context.globalAlpha = 1;
 
-                if (elapsed < 2600) {
-                    animationFrame = requestAnimationFrame(draw);
-                } else {
-                    cleanup();
-                }
+                context.globalAlpha = 1;
+                context.globalCompositeOperation = 'source-over';
+            };
+
+            const handleVisibility = () => {
+                paused = document.hidden;
+                lastFrame = performance.now();
+                if (!paused) nextSalvoAt = performance.now();
+            };
+            const handleReducedMotion = (event) => {
+                if (event.matches) cleanup();
+            };
+            const cleanup = () => {
+                if (finished) return;
+                finished = true;
+                cancelAnimationFrame(animationFrame);
+                salvoTimers.forEach((timer) => clearTimeout(timer));
+                salvoTimers.length = 0;
+                window.removeEventListener('resize', resize);
+                document.removeEventListener('visibilitychange', handleVisibility);
+                mediaQuery.removeEventListener?.('change', handleReducedMotion);
+                rockets.length = 0;
+                particles.length = 0;
+                canvas.remove();
             };
 
             resize();
             window.addEventListener('resize', resize, { passive: true });
-            burst(width * 0.5, height * 0.16, effect === 'fuegos_multicolor' ? 26 : 14);
+            document.addEventListener('visibilitychange', handleVisibility);
+            mediaQuery.addEventListener?.('change', handleReducedMotion);
+            launchRocket();
             animationFrame = requestAnimationFrame(draw);
-
-            setTimeout(() => {
-                if (!finished) cleanup();
-            }, 2800);
-
+            stopActiveCampaignEffect = cleanup;
             return cleanup;
         }
 
@@ -1920,6 +2005,7 @@
 
                 const existing = document.getElementById('solCampaignNotice');
                 if (existing) existing.remove();
+                stopActiveCampaignEffect();
 
                 const accent = (typeof data.accent === 'string' && /^#[0-9a-f]{3,8}$/i.test(data.accent.trim()))
                     ? data.accent.trim()
