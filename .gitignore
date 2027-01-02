@@ -1,0 +1,6 @@
+
+# Backups locales
+*.bak
+_backups/
+.backups_fin/
+index.backup-*
